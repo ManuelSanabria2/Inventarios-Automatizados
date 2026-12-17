@@ -11,6 +11,7 @@ Sistema de control de inventarios para contratistas. Permite llevar el inventari
 ## Requisitos previos
 
 - Node.js 20+ y npm.
+- Cuenta y proyecto en [Supabase](https://supabase.com) (o Supabase CLI para enlazar y aplicar migraciones).
 
 ## Cómo correr el proyecto
 
@@ -20,19 +21,62 @@ Sistema de control de inventarios para contratistas. Permite llevar el inventari
    cp .env.example .env.local
    ```
 
-2. Instala las dependencias:
+2. Completa todas las variables en `.env.local` (ver sección 13 de [INSTRUCCIONES.md](./INSTRUCCIONES.md)). Si falta una variable obligatoria, el servidor fallará al arrancar indicando su nombre.
+
+3. Instala las dependencias:
 
    ```bash
    npm install
    ```
 
-3. Inicia el servidor de desarrollo:
+4. Inicia el servidor de desarrollo:
 
    ```bash
    npm run dev
    ```
 
-   Abre [http://localhost:3000](http://localhost:3000) en el navegador.
+   Abre [http://localhost:3000](http://localhost:3000) en el navegador y verifica `GET /api/health` en [http://localhost:3000/api/health](http://localhost:3000/api/health).
+
+## Supabase (enlace y migraciones)
+
+La configuración de Supabase CLI vive en `supabase/`. Para enlazar el repositorio con tu proyecto en la nube y aplicar migraciones:
+
+1. Inicia sesión en la CLI de Supabase:
+
+   ```bash
+   npx supabase login
+   ```
+
+2. Enlaza este directorio con tu proyecto remoto (reemplaza `<PROJECT_REF>` por el ID de tu proyecto en el dashboard de Supabase):
+
+   ```bash
+   npx supabase link --project-ref <PROJECT_REF>
+   ```
+
+3. Aplica las migraciones locales en `supabase/migrations/` sobre la base remota:
+
+   ```bash
+   npx supabase db push
+   ```
+
+## Despliegue
+
+El proyecto está preparado para desplegarse en **Vercel** conectado a **Supabase** en la nube:
+
+1. **Crear el proyecto en Vercel:**
+   - Inicia sesión en [Vercel](https://vercel.com), selecciona **Add New... -> Project** e importa el repositorio Git del proyecto (`inv-contratista`).
+   - Deja el preset **Next.js** y el directorio raíz por defecto.
+
+2. **Configurar las variables de entorno en Vercel:**
+   - En **Project Settings -> Environment Variables**, agrega las mismas claves de `.env.example` para los entornos **Production**, **Preview** y **Development**:
+     - `NEXT_PUBLIC_SUPABASE_URL`
+     - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+     - `MAX_UPLOAD_MB` (por ejemplo `15`)
+     - `GEMINI_API_KEY` (solo servidor; nunca usar prefijo `NEXT_PUBLIC_`)
+     - `GEMINI_MODEL` (por ejemplo `gemini-2.5-flash`)
+
+3. **Conectar el repositorio para vistas previas por rama:**
+   - Al importar el repositorio desde GitHub/GitLab/Bitbucket en Vercel, la integración Git queda activa automáticamente: cada push a la rama principal (`main`/`master`) genera un despliegue de producción y cada push o Pull Request en otra rama genera una URL de **Preview Deployment** aislada para probar cambios antes de fusionar.
 
 ## Cómo correr las pruebas y verificaciones
 
@@ -60,6 +104,12 @@ Sistema de control de inventarios para contratistas. Permite llevar el inventari
   npm run check
   ```
 
+- Compilación de producción:
+
+  ```bash
+  npm run build
+  ```
+
 - Formateo con Prettier:
 
   ```bash
@@ -75,15 +125,20 @@ inv-contratista/
   PROGRESO.md
   README.md
   supabase/
+    config.jsonc
     migrations/
     tests/            # Scripts SQL de verificación
   src/
-    app/              # Rutas App Router ((auth), (app), api)
+    instrumentation.ts # Validación de entorno al iniciar el servidor
+    proxy.ts           # Refresco de sesión Supabase por petición (Next.js 16)
+    app/              # Rutas App Router ((auth), (app), api/health)
     components/
       ui/             # Componentes base reutilizables
       domain/         # Componentes de negocio
     lib/
-      supabase/       # Cliente, servidor y middleware de Supabase
+      env.public.ts   # Validación Zod de variables públicas (cliente y servidor)
+      env.ts          # Validación Zod completa (solo servidor con server-only)
+      supabase/       # client.ts, server.ts y middleware.ts
       domain/         # Lógica pura sin dependencias de React ni Supabase
         excel/
       ai/             # Cliente Gemini, prompts y esquemas de respuesta

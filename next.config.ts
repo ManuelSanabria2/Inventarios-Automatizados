@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  env: {
+    MAX_UPLOAD_MB: process.env.MAX_UPLOAD_MB || "15",
+  },
   turbopack: {
     rules: {
       "*.css": {
