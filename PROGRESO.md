@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 2.2 Acceso, organización y ajustes de detección de errores.
+- **Fase actual:** 3.1 Gestión de materiales y alias.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -143,3 +143,11 @@ Se añadieron las páginas de acceso en `src/app/(auth)`, el retorno de correo e
 - La migración `20261219000500_org_settings.sql` endurece las restricciones y añade una operación atómica con permisos del usuario y RLS. Si hay datos previos con umbrales iguales o factor inferior a 1, se deben revisar antes de aplicar la migración. Los tipos de `src/lib/types/database.ts` se regeneraron con la CLI.
 - Pasaron lint, TypeScript, 22 pruebas Vitest, build de producción, isolation.sql y settings.sql. Se compiló una copia en D: por el espacio limitado de C:. En Chrome se comprobó el guardado, recarga, aislamiento de la segunda cuenta, rechazo de umbrales iguales y restablecimiento sin cambiar el nombre.
 - Prueba manual pendiente con el entorno real de Supabase y las migraciones aplicadas. Abrir Más, guardar un cambio, recargar, restablecer y guardar de nuevo. Confirmar que el panel refleja los nombres y la otra cuenta conserva sus parámetros.
+
+## 3.1 · Gestión de materiales y alias
+
+- En `src/app/(app)/materials`, Inventario abre el catálogo con búsqueda, filtros, paginación de 20 materiales y saldo de la bodega principal. Seleccionar el nombre abre el detalle para editar, cambiar el estado y administrar alias. Se usa desactivación reversible para conservar datos históricos. La interfaz no elimina materiales.
+- El panel permite elegir una unidad o escribir otra y sugiere categorías existentes. Las acciones verifican el perfil, limitan el acceso a la organización y validan con los esquemas de `src/lib/domain/materials.ts`. Los valores opcionales aceptan coma o punto y hasta tres decimales. La restricción única resuelve conflictos de alias incluso en altas simultáneas.
+- `20261219000600_material_catalog.sql` añade consultas con RLS para códigos literales, nombres normalizados, categorías, saldos por bodega y alias. Los campos normalizados se pueden omitir al insertar y los triggers existentes calculan su contenido. Se regeneró `src/lib/types/database.ts`. En `src/components/ui/select.tsx` se corrigió el tamaño de la flecha que tapaba los campos.
+- Pasaron npm run check con 33 pruebas, npm run build, isolation.sql y materials.sql. En Chrome a 360 y 1366 px se comprobaron alta y edición, unidad libre, códigos duplicados, búsqueda por nombre con tildes y pulgadas, filtros, paginación, desactivación, reactivación, altas y bajas de alias y conflictos propios y con otro material. Las dos organizaciones usaron las mismas referencias sin mezclarse. Se probaron las migraciones con PGlite y una simulación local de Auth y PostgREST.
+- Pendiente de comprobación en Supabase real. Tras aplicar la migración, buscar un material con existencias repartidas y comparar el saldo de la principal con el detalle. Intentar agregar en otro material un alias equivalente con tildes y comprobar que el aviso identifica al propietario original.

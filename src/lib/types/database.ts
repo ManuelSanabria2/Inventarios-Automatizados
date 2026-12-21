@@ -149,7 +149,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           material_id: string;
-          normalized_alias: string;
+          normalized_alias?: string;
           org_id: string;
           source?: string;
         };
@@ -266,7 +266,7 @@ export type Database = {
           max_reasonable_qty?: number | null;
           min_stock?: number | null;
           name: string;
-          normalized_name: string;
+          normalized_name?: string;
           org_id: string;
           unit: string;
           updated_at?: string;
@@ -721,6 +721,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      alias_owner: {
+        Args: { p_alias: string };
+        Returns: {
+          code: string;
+          material_id: string;
+          name: string;
+        }[];
+      };
       assign_material: {
         Args: {
           p_installation_id: string;
@@ -756,6 +764,19 @@ export type Database = {
           unit: string;
         }[];
       };
+      material_balances: {
+        Args: { p_material_id: string };
+        Returns: {
+          balance: number;
+          kind: string;
+          warehouse_id: string;
+          warehouse_name: string;
+        }[];
+      };
+      material_categories: {
+        Args: Record<PropertyKey, never>;
+        Returns: string[];
+      };
       normalize_text: { Args: { "": string }; Returns: string };
       post_stock_in: {
         Args: { p_items: Json; p_reference: string };
@@ -776,6 +797,20 @@ export type Database = {
           p_samples: number;
         };
         Returns: undefined;
+      };
+      search_catalog: {
+        Args: { p_active?: boolean; p_category?: string; p_search?: string };
+        Returns: {
+          category: string;
+          code: string;
+          id: string;
+          is_active: boolean;
+          main_balance: number;
+          max_reasonable_qty: number;
+          min_stock: number;
+          name: string;
+          unit: string;
+        }[];
       };
       void_sheet: {
         Args: { p_reason: string; p_sheet_id: string };
