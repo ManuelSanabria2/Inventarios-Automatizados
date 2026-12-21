@@ -44,7 +44,10 @@ const amount = z
 const code = required("El código es obligatorio.");
 export const catalogRowSchema = z.object({
   code,
-  name: required("El nombre es obligatorio."),
+  name: required("El nombre es obligatorio.").refine(
+    (v) => !v || /[\p{L}\p{N}./"]/u.test(v),
+    "El nombre debe incluir texto o una medida."
+  ),
   unit: required("La unidad es obligatoria."),
   category: optional,
   minStock: z.preprocess(
@@ -53,12 +56,18 @@ export const catalogRowSchema = z.object({
   ),
   aliases: z.preprocess(
     asText,
-    z.string().transform((text) =>
-      text
-        .split(";")
-        .map((s) => s.trim())
-        .filter(Boolean)
-    )
+    z
+      .string()
+      .transform((text) =>
+        text
+          .split(";")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
+      .refine(
+        (values) => values.every((value) => /[\p{L}\p{N}./"]/u.test(value)),
+        "Revisa los alias que solo contienen símbolos."
+      )
   ),
 });
 export const stockInRowSchema = z.object({

@@ -51,7 +51,15 @@ export default async function MaterialsPage({
     query: { ...filters, page: number },
   });
   return (
-    <AppShell title="Materiales" subtitle="Catálogo de inventario">
+    <AppShell
+      title="Materiales"
+      subtitle="Catálogo de inventario"
+      actions={
+        <Link className={link + " text-sm"} href="/materials/import">
+          Importar catálogo
+        </Link>
+      }
+    >
       <div className="space-y-5">
         <Card className="p-4">
           <Form

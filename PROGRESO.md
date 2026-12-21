@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 3.2 Núcleo de importación de Excel.
+- **Fase actual:** 3.3 Importación del catálogo con vista previa.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -161,3 +161,12 @@ Se añadieron las páginas de acceso en `src/app/(auth)`, el retorno de correo e
 - `validateRows(rows, mapping, kind, context)` recibe existingCodes como Map de código a booleano de actividad o como Set de códigos y un inactiveCodes opcional. Compara códigos exactos después de recortar espacios, de acuerdo con la unicidad del catálogo. Marca todas las apariciones de un código duplicado. El catálogo devuelve action create o update y los ingresos rechazan materiales ausentes o inactivos. Se redondea a tres decimales y se descartan del resultado válido las filas con errores.
 - `buildTemplate(kind)` genera un ArrayBuffer XLSX con dos ejemplos. Los códigos de ingresos corresponden al catálogo de ejemplo.
 - Pasaron 62 pruebas de Excel en excel.test.ts, 95 en total, lint, TypeScript y compilación. Como comprobación manual posterior, abrir ambas plantillas en Excel, insertar una fila vacía antes de una cantidad incorrecta y verificar que el error muestre el número de fila físico. La carga desde la interfaz y la persistencia quedan fuera de esta fase.
+
+## 3.3 · Importación de catálogo
+
+- Se accede desde Inventario → Importar catálogo. `src/app/(app)/materials/import` incluye la plantilla descargable, el selector de archivo, la vista previa y el resultado. El navegador lee la primera hoja y valida el archivo completo. Consulta los códigos existentes para estimar altas y cambios. Solo envía filas válidas al confirmar. Los errores se agrupan por fila y la vista previa muestra hasta diez filas válidas.
+- `src/lib/domain/excel/catalog-import.ts` divide el envío en lotes de hasta 500 filas y reduce su tamaño cuando el contenido supera 700 000 bytes de JSON. Los CSV UTF-8 conservan los ceros iniciales. El servidor comprueba la sesión, revalida cada lote con el esquema del catálogo, detecta duplicados internos y descarta campos ajenos a la importación.
+- `20261219000700_import_catalog.sql` añade las consultas de códigos e importación, reflejadas en `src/lib/types/database.ts`. Se mantienen los permisos del usuario y RLS. Cada lote constituye una transacción independiente. Los lotes ya confirmados se conservan si falla uno posterior. Se puede reintentar desde el lote sin confirmar mientras la pantalla siga abierta.
+- El código exacto dentro de la organización identifica el material. Actualizar conserva el estado, la cantidad máxima razonable y los campos opcionales enviados en blanco. Un mínimo de cero sí sustituye el anterior. Los alias nuevos tienen origen import. Si un alias ya pertenece a otro material, se conserva el propietario y se informa el conflicto por separado. Las únicas tablas que reciben escrituras son materials y material_aliases.
+- Pasaron las 108 pruebas Vitest del proyecto, lint, TypeScript, compilación, isolation.sql e import_catalog.sql. La prueba SQL comprobó dos pasadas de 1000 filas y que no cambiaron el movimiento ni el saldo de control. En Chrome a 360 y 1366 px se comprobó la descarga y lectura de la plantilla, el bloqueo de archivos sin filas válidas, el filtro de errores, una fila omitida con dos errores, 1000 altas, 1000 actualizaciones sin duplicados y la recuperación de un fallo en el segundo lote.
+- Las verificaciones usaron PGlite con Auth y PostgREST simulados. Falta confirmar en Supabase real tras aplicar la migración. Probar un archivo con materiales ya existentes, comprobar la vista previa y comparar el saldo y los alias antes y después de dos importaciones.

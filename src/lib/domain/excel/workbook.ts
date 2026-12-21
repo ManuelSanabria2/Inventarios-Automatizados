@@ -49,6 +49,9 @@ export function readWorkbook(
     book = read(arrayBuffer, {
       type: "array",
       sheets: sheet,
+      // En CSV no convertir referencias como 00123 en números o fechas.
+      raw: true,
+      codepage: 65001,
       cellDates: true,
       cellHTML: false,
     });

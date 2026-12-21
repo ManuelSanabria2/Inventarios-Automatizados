@@ -742,6 +742,10 @@ export type Database = {
         Args: { p_full_name: string; p_org_name: string };
         Returns: string;
       };
+      catalog_existing_codes: {
+        Args: { p_codes: string[] };
+        Returns: string[];
+      };
       confirm_sheet: {
         Args: {
           p_force_negative: boolean;
@@ -753,6 +757,7 @@ export type Database = {
       };
       current_org_id: { Args: Record<PropertyKey, never>; Returns: string };
       immutable_unaccent: { Args: { "": string }; Returns: string };
+      import_catalog: { Args: { p_rows: Json }; Returns: Json };
       match_materials: {
         Args: { p_limit?: number; p_text: string };
         Returns: {
