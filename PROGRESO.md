@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 1.4 Aislamiento validado en PostgreSQL 17 con Auth y Storage simulados.
+- **Fase actual:** 2.1 Acceso y creación de organizaciones.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -126,3 +126,12 @@ Pasaron sheets.sql, normalize_text.sql y ledger.sql en PostgreSQL 17 local con A
 - Con Supabase local en ejecución y migraciones aplicadas, `npm run db:types` genera y formatea `src/lib/types/database.ts` desde public. La CLI queda fijada en las dependencias de desarrollo.
 
 Pasaron isolation.sql, sheets.sql, normalize_text.sql, ledger.sql, npm run db:types con DB_TYPES_URL local, npm run check y npm run build. Se verificaron 12 tablas públicas con RLS y los recuentos del seed tras dos ejecuciones. El ensayo usó PostgreSQL 17 con esquemas de Auth y Storage simulados. Falta repetir en Supabase completo porque Docker agotó el espacio local al extraer la imagen de Postgres.
+
+## 2.1 · Acceso y organización
+
+Se añadieron las páginas de acceso en `src/app/(auth)`, el retorno de correo en `src/app/auth/callback`, el panel y el menú Más en `src/app/(app)`. El proxy delega en `src/lib/supabase/middleware.ts`. El layout protegido y cada lectura privada verifican también al usuario en el servidor.
+
+- `src/lib/auth/session.ts` exige perfil por defecto. El modo session permite completar el alta, cambiar la contraseña y salir antes de tener perfil. El modo guest impide enviar formularios públicos con una sesión activa.
+- Las acciones de `src/lib/auth/actions.ts` usan Supabase Auth, cookies y Zod. La contraseña nueva requiere ocho caracteres. Cuando Supabase oculta la existencia de una cuenta, el registro devuelve instrucciones neutrales. El cierre de sesión afecta a este navegador.
+- Configurar `SITE_URL` con el origen exacto de la aplicación y autorizar en Auth las URL de retorno `/auth/callback` y `/auth/callback?recuperar=1`. Usar el mismo navegador y dominio para solicitar y abrir el enlace PKCE. En local el ejemplo usa http://127.0.0.1:3000.
+- Se verificaron en Chrome a 360 px el acceso anónimo bloqueado, dos registros, el alta separada, el cierre y reingreso, los mensajes de credenciales inválidas y correo duplicado y el cambio de contraseña mediante código simulado. Se usaron las migraciones en PGlite con Auth y PostgREST simulados. Pendiente probar entrega y apertura de correos con Supabase real.

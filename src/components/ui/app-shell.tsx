@@ -19,7 +19,7 @@ export interface NavDestination {
 }
 
 const DEFAULT_DESTINATIONS: readonly NavDestination[] = [
-  { label: "Inicio", href: "/", icon: <HomeIcon /> },
+  { label: "Inicio", href: "/dashboard", icon: <HomeIcon /> },
   { label: "Hojas", href: "/sheets", icon: <DocumentTextIcon /> },
   { label: "Inventario", href: "/materials", icon: <CubeIcon /> },
   { label: "Equipo", href: "/technicians", icon: <UsersIcon /> },
@@ -55,7 +55,7 @@ export function AppShell({
       <aside className="hidden md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-64 md:flex-col md:border-r md:border-border-subtle md:bg-surface md:pt-[env(safe-area-inset-top)] md:pl-[env(safe-area-inset-left)]">
         <div className="flex h-16 items-center border-b border-border-subtle px-5">
           <Link
-            href="/"
+            href="/dashboard"
             className="text-base font-bold tracking-tight text-foreground"
           >
             inv-contratista
