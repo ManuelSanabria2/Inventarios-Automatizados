@@ -61,6 +61,14 @@ export default async function MaterialsPage({
       }
     >
       <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link href="/inventory" className={link + " text-sm"}>
+            Bodega principal
+          </Link>
+          <Link href="/inventory/import" className={link + " text-sm"}>
+            Importar ingresos
+          </Link>
+        </div>
         <Card className="p-4">
           <Form
             action="/materials"

@@ -13,9 +13,11 @@ export type BatchSummary = {
 
 // Reservar margen para la serialización de las acciones de Next.js.
 const maxBytes = 700_000;
-export function catalogBatches(rows: readonly CatalogRow[]) {
-  const batches: CatalogRow[][] = [];
-  let current: CatalogRow[] = [];
+export function importBatches<T extends { rowNumber: number }>(
+  rows: readonly T[]
+) {
+  const batches: T[][] = [];
+  let current: T[] = [];
   let bytes = 0;
   const encoder = new TextEncoder();
   for (const row of rows) {
@@ -38,6 +40,7 @@ export function catalogBatches(rows: readonly CatalogRow[]) {
   return batches;
 }
 
+export const catalogBatches = importBatches<CatalogRow>;
 // La vista previa ya separó los alias y convirtió las cantidades. Validar
 // la forma recibida antes de volver a aplicar el esquema de Excel.
 const wireRow = z.object({

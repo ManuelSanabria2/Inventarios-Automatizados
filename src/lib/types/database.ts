@@ -588,6 +588,51 @@ export type Database = {
           },
         ];
       };
+      stock_imports: {
+        Row: {
+          applied_rows: number;
+          completed_batches: number;
+          created_at: string;
+          file_hash: string;
+          import_id: string;
+          org_id: string;
+          plan_hash: string;
+          reference: string;
+          total_batches: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          applied_rows?: number;
+          completed_batches?: number;
+          created_at?: string;
+          file_hash: string;
+          import_id: string;
+          org_id: string;
+          plan_hash: string;
+          reference: string;
+          total_batches: number;
+        };
+        Update: {
+          applied_rows?: number;
+          completed_batches?: number;
+          created_at?: string;
+          file_hash?: string;
+          import_id?: string;
+          org_id?: string;
+          plan_hash?: string;
+          reference?: string;
+          total_batches?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_imports_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       technicians: {
         Row: {
           created_at: string;
@@ -758,6 +803,18 @@ export type Database = {
       current_org_id: { Args: Record<PropertyKey, never>; Returns: string };
       immutable_unaccent: { Args: { "": string }; Returns: string };
       import_catalog: { Args: { p_rows: Json }; Returns: Json };
+      import_stock_batch: {
+        Args: {
+          p_batch: number;
+          p_file_hash: string;
+          p_import_id: string;
+          p_items: Json;
+          p_plan_hash: string;
+          p_reference: string;
+          p_total: number;
+        };
+        Returns: Json;
+      };
       match_materials: {
         Args: { p_limit?: number; p_text: string };
         Returns: {
@@ -813,6 +870,16 @@ export type Database = {
           main_balance: number;
           max_reasonable_qty: number;
           min_stock: number;
+          name: string;
+          unit: string;
+        }[];
+      };
+      stock_import_materials: {
+        Args: { p_codes: string[] };
+        Returns: {
+          code: string;
+          id: string;
+          is_active: boolean;
           name: string;
           unit: string;
         }[];

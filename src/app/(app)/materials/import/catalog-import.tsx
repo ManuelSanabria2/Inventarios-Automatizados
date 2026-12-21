@@ -3,21 +3,20 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
+import { validateRows, type CatalogRow } from "@/lib/domain/excel";
 import {
-  buildTemplate,
-  mapColumns,
-  readWorkbook,
-  validateRows,
-  type CatalogRow,
-} from "@/lib/domain/excel";
-import { labels } from "@/lib/domain/excel/columns";
+  downloadTemplate,
+  readImport,
+  groupProblems,
+} from "@/components/domain/import-file";
 import {
   catalogBatches,
   type ImportProblem,
   type BatchSummary,
 } from "@/lib/domain/excel/catalog-import";
 import { checkCatalogCodes, importCatalog } from "./actions";
-import { Problems, Preview, Summary } from "./preview";
+import { Preview } from "./preview";
+import { Problems, Summary } from "@/components/domain/import-summary";
 
 type FilePreview = {
   fileName: string;
@@ -34,44 +33,12 @@ const blank: BatchSummary = {
   errors: [],
 };
 
-function download() {
-  const url = URL.createObjectURL(
-    new Blob([buildTemplate("catalog")], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    })
-  );
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "plantilla-catalogo.xlsx";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 async function inspect(file: File): Promise<FilePreview> {
-  if (!/\.(xlsx|xls|csv)$/i.test(file.name))
-    throw new Error("Selecciona un archivo .xlsx, .xls o .csv.");
-  const { headers, rows } = readWorkbook(await file.arrayBuffer());
-  const { mapping, missing } = mapColumns(headers, "catalog");
-  if (missing.length)
-    throw new Error(
-      "Faltan columnas obligatorias. Agrega " +
-        missing.map((field) => labels[field]).join(", ") +
-        "."
-    );
-  if (!rows.length) throw new Error("El archivo no tiene filas con datos.");
+  const { rows, mapping } = await readImport(file, "catalog");
   const result = validateRows(rows, mapping, "catalog", {
     existingCodes: new Set<string>(),
   });
-  const byRow = new Map<number, string[]>();
-  for (const issue of result.errors) {
-    const messages = byRow.get(issue.rowNumber) ?? [];
-    messages.push(issue.column + " · " + issue.message);
-    byRow.set(issue.rowNumber, messages);
-  }
-  const errors = Array.from(byRow, ([rowNumber, messages]) => ({
-    rowNumber,
-    message: messages.join(" "),
-  }));
+  const errors = groupProblems(result.errors);
   const batches = catalogBatches(result.validRows);
   let updated = 0;
   for (const batch of batches) {
@@ -203,7 +170,7 @@ export function CatalogImport() {
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Archivo de materiales</h2>
-          <Button variant="outline" onClick={download}>
+          <Button variant="outline" onClick={() => downloadTemplate("catalog")}>
             Descargar plantilla
           </Button>
         </div>
