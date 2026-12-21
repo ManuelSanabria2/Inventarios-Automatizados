@@ -4,8 +4,8 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** Base visual mobile-first reutilizable.
-- **Estado:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
+- **Fase actual:** 1.4 Aislamiento validado en PostgreSQL 17 con Auth y Storage simulados.
+- **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
 
@@ -79,3 +79,50 @@ Bitácora del proyecto `inv-contratista`.
   1. Ejecutar `npm run dev`, abrir `http://localhost:3000/dev/ui` en modo móvil a `360 px` de ancho (DevTools) y comprobar que no existe scroll horizontal, que la barra inferior no tapa el último bloque y que `Sheet`, `Dialog`, `ConfirmDialog`, `Combobox` y `Toast` funcionan correctamente.
   2. Probar el modo oscuro del sistema operativo o DevTools (`prefers-color-scheme: dark`) para confirmar el contraste de textos, bordes, botones y badges.
   3. Desplegar en Vercel y verificar la carga desde el celular.
+
+## 1.2 · Libro de movimientos · 2026-12-19
+
+Migración `supabase/migrations/20261219000200_ledger.sql` y pruebas en `supabase/tests/ledger.sql`.
+
+| Función | Garantías |
+| --- | --- |
+| `post_stock_in` | Abona cantidades positivas a la principal y conserva la referencia. |
+| `assign_material` | Exige técnico e instalación de la organización. Verifica existencias en la principal y registra salida y entrada al técnico con un UUID común por ítem. |
+| `return_material` | Comprueba el saldo del técnico y devuelve a la principal mediante dos movimientos opuestos por ítem. |
+| `adjust_stock` | Exige bodega propia, motivo con contenido y variación distinta de cero. Rechaza un saldo final negativo. |
+
+Las cuatro RPC usan SECURITY DEFINER con ruta fija. El auxiliar compartido tiene ejecución revocada a clientes, obtiene la organización de `current_org_id()` y rechaza perfiles ausentes con `NOT_AUTHENTICATED`. Solo admite materiales activos propios. Cada respuesta incluye operación, número de ítems y filas, bodega inicial y destino cuando aplica. Las cantidades se redondean a tres decimales antes de validar el saldo.
+
+El libro rechaza UPDATE y DELETE mediante trigger. Los roles anon y authenticated carecen de escritura directa. La vista `stock_balances` suma movimientos con permisos del invocador. Cada lote es atómico. Se bloquea por organización y material en orden de UUID hasta terminar la transacción. Se exige READ COMMITTED para que la consulta posterior al bloqueo vea los cambios confirmados. Las líneas repetidas cuentan los débitos anteriores del mismo lote.
+
+### Verificación local
+
+En PostgreSQL 17 desechable con roles y autenticación simulados se aplicaron ambas migraciones y pasó `psql -f supabase/tests/ledger.sql`. La prueba requiere dblink con acceso local y confirma sus datos. Se comprobó el rechazo de inserción directa, cambios al libro, referencias cruzadas entre organizaciones y materiales inactivos. Al pedir dos veces 3 unidades con saldo 4, falló la segunda línea y el recuento volvió a 3 filas.
+
+Dos sesiones pidieron 4 unidades cada una con saldo 5. La prueba observó en pg_locks y pg_blocking_pids que B esperaba el bloqueo de A. Tras el COMMIT de A, B recibió `INSUFFICIENT_STOCK: M`. Quedó 1 unidad y cada grupo sumó cero.
+
+### Pendiente de revisión
+
+- Resuelto en 1.3 el vínculo del libro con las hojas y el bloqueo compartido.
+- En 1.4 se protegieron perfiles y lecturas con RLS. Validar también con Supabase Auth real.
+
+## 1.3 · Hojas y reglas
+
+La migración `20261219000300_sheets.sql` añade las hojas, líneas, reglas, FK del libro y el bucket privado `sheet-files`. Las tres RPC usan SECURITY DEFINER, ruta fija y organización del perfil.
+
+- `match_materials` compara nombres y alias normalizados con el umbral de similitud de pg_trgm. Devuelve una fila por material activo propio, elige el mejor puntaje y prefiere el nombre en empates. Sin perfil devuelve cero filas.
+- `confirm_sheet` bloquea la hoja propia en revisión y exige exactamente una entrada por línea no eliminada. Guarda las correcciones y suma cantidades positivas a tres decimales por material activo. Bajo READ COMMITTED usa los mismos bloqueos del libro en orden de UUID. Si falta saldo, devuelve la lista en DETAIL. Solo true permite continuar y queda la lista en EXCEEDS_TECHNICIAN_STOCK dentro del snapshot. Registra un consumo por material, conserva alias existentes y guarda autor y fecha. Cualquier error revierte el conjunto. Repetir la confirmación devuelve SHEET_ALREADY_CONFIRMED.
+- `void_sheet` exige motivo y bloquea una hoja propia confirmada. Compensa cada consumo original en la misma bodega e instalación, conserva los alias y registra motivo, autor y fecha. Repetir la anulación falla. Las hojas cerradas y sus líneas quedan protegidas contra edición por clientes.
+
+Pasaron sheets.sql, normalize_text.sql y ledger.sql en PostgreSQL 17 local con Auth y Storage simulados. Dos líneas de 3 con saldo 5 fallaron sin autorización, dejaron −1 con autorización y volvieron a 5 al anular. Pendiente comprobar el bucket y Auth en Supabase real. Las políticas RLS corresponden a 1.4 y las validaciones de negocio a fase 6.
+
+## 1.4 · Aislamiento y datos de desarrollo
+
+- `20261219000400_rls.sql` activa RLS en las 12 tablas públicas. Los clientes autenticados operan dentro de su organización. El libro y la vista de saldos solo admiten lectura directa. Los permisos por columna restringen las ediciones de perfiles al nombre propio y las de organizaciones al nombre de la organización actual.
+- `bootstrap_organization` obtiene el usuario de Auth, serializa el alta por usuario y crea organización, bodega principal, ajustes y perfil owner en una transacción. Una segunda llamada devuelve ALREADY_ONBOARDED.
+- Las políticas de `sheet-files` permiten leer, crear y eliminar objetos con el UUID propio como primer directorio. Para cambiar un archivo se requiere una nueva carga. No se concede UPDATE.
+- `supabase/tests/isolation.sql` falla si detecta una tabla pública sin RLS. Prueba dos organizaciones, usuarios con y sin perfil, un compañero de la misma organización, accesos cruzados por RPC y operaciones sobre metadatos de Storage. Se ejecuta con psql y ON_ERROR_STOP=1 en una base local. La transacción se revierte al terminar.
+- `supabase/seed.sql` crea una organización ficticia y un autor de movimientos sin credenciales. Contiene 25 materiales con ingresos, 8 alias, 4 técnicos, 3 instalaciones y 3 reglas. Si existe la organización, repetirlo conserva los cambios. Para usar la demo, registrar una cuenta local y ejecutar el INSERT comentado al inicio del seed con su UUID antes del alta. Reservar el seed para desarrollo.
+- Con Supabase local en ejecución y migraciones aplicadas, `npm run db:types` genera y formatea `src/lib/types/database.ts` desde public. La CLI queda fijada en las dependencias de desarrollo.
+
+Pasaron isolation.sql, sheets.sql, normalize_text.sql, ledger.sql, npm run db:types con DB_TYPES_URL local, npm run check y npm run build. Se verificaron 12 tablas públicas con RLS y los recuentos del seed tras dos ejecuciones. El ensayo usó PostgreSQL 17 con esquemas de Auth y Storage simulados. Falta repetir en Supabase completo porque Docker agotó el espacio local al extraer la imagen de Postgres.
