@@ -755,6 +755,97 @@ export type Database = {
       };
     };
     Views: {
+      installation_activity: {
+        Row: {
+          assigned: number | null;
+          consumed: number | null;
+          installation_code: string;
+          installation_id: string;
+          installation_name: string;
+          material_code: string;
+          material_id: string;
+          material_name: string;
+          org_id: string;
+          returned: number | null;
+          technician_id: string | null;
+          unit: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      movement_history: {
+        Row: {
+          author_name: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          installation_code: string | null;
+          installation_id: string | null;
+          installation_name: string | null;
+          local_date: string | null;
+          material_code: string;
+          material_id: string;
+          material_name: string;
+          movement_type: string;
+          org_id: string;
+          quantity: number;
+          reason: string | null;
+          reference: string | null;
+          sheet_id: string | null;
+          technician_id: string | null;
+          technician_name: string | null;
+          transfer_group_id: string | null;
+          unit: string;
+          warehouse_id: string;
+          warehouse_name: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_org_id_installation_id_fkey";
+            columns: ["org_id", "installation_id"];
+            isOneToOne: false;
+            referencedRelation: "installations";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_org_id_material_id_fkey";
+            columns: ["org_id", "material_id"];
+            isOneToOne: false;
+            referencedRelation: "materials";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_org_id_sheet_id_fkey";
+            columns: ["org_id", "sheet_id"];
+            isOneToOne: false;
+            referencedRelation: "sheets";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_org_id_warehouse_id_fkey";
+            columns: ["org_id", "warehouse_id"];
+            isOneToOne: false;
+            referencedRelation: "warehouses";
+            referencedColumns: ["org_id", "id"];
+          },
+        ];
+      };
       stock_balances: {
         Row: {
           balance: number | null;
@@ -825,8 +916,17 @@ export type Database = {
       adjust_stock: {
         Args: {
           p_delta: number;
+          p_expected_balance?: number;
           p_material_id: string;
           p_reason: string;
+          p_warehouse_id: string;
+        };
+        Returns: Json;
+      };
+      adjustment_preview: {
+        Args: {
+          p_delta: number;
+          p_material_id: string;
           p_warehouse_id: string;
         };
         Returns: Json;

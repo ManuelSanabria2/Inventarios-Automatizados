@@ -3,22 +3,8 @@ import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import type { Technician, Installation } from "@/lib/domain/team";
 
-// Las listas y los selectores buscan también fuera de la primera página de PostgREST.
-async function readPages<T>(
-  read: (
-    from: number,
-    to: number
-  ) => PromiseLike<{ data: T[] | null; error: unknown }>
-) {
-  const items: T[] = [];
-  const size = 500;
-  for (;;) {
-    const { data, error } = await read(items.length, items.length + size - 1);
-    if (error || !data) throw new Error("No se pudo consultar el equipo.");
-    items.push(...data);
-    if (data.length < size) return items;
-  }
-}
+import { readPages } from "@/lib/read-pages";
+
 export async function getTechnicians() {
   const { orgId } = await requireUser();
   const db = await createClient();

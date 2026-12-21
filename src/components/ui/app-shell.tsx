@@ -21,7 +21,7 @@ export interface NavDestination {
 const DEFAULT_DESTINATIONS: readonly NavDestination[] = [
   { label: "Inicio", href: "/dashboard", icon: <HomeIcon /> },
   { label: "Hojas", href: "/sheets", icon: <DocumentTextIcon /> },
-  { label: "Inventario", href: "/materials", icon: <CubeIcon /> },
+  { label: "Inventario", href: "/inventory", icon: <CubeIcon /> },
   { label: "Equipo", href: "/technicians", icon: <UsersIcon /> },
   { label: "Más", href: "/settings", icon: <EllipsisHorizontalIcon /> },
 ];
@@ -35,6 +35,11 @@ export interface AppShellProps {
 }
 
 function isRouteActive(pathname: string, href: string): boolean {
+  if (
+    href === "/inventory" &&
+    (pathname === "/materials" || pathname.startsWith("/materials/"))
+  )
+    return true;
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }

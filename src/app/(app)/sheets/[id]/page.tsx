@@ -1,0 +1,91 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { Suspense } from "react";
+import { z } from "zod";
+import { AppShell, Card, Skeleton } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth/session";
+import { readPages } from "@/lib/read-pages";
+import { localTime, signed } from "@/lib/domain/inventory";
+import type { Tables } from "@/lib/types/database";
+
+async function SheetDetails({ params }: { params: Promise<{ id: string }> }) {
+  const { orgId } = await requireUser();
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+  const db = await createClient();
+  const { data: sheet, error } = await db
+    .from("sheets")
+    .select("original_filename,sheet_date,confirmed_at,voided_at,void_reason")
+    .eq("org_id", orgId)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("No se pudo consultar la hoja.");
+  if (!sheet) notFound();
+  const rows = await readPages<Tables<"movement_history">>((start, end) =>
+    db
+      .from("movement_history")
+      .select("*")
+      .eq("org_id", orgId)
+      .eq("sheet_id", id)
+      .order("created_at")
+      .order("material_code")
+      .range(start, end)
+  );
+  const first = rows[0];
+  return (
+    <div className="space-y-4 wrap-anywhere">
+      <Link
+        className="inline-flex min-h-11 items-center font-medium text-primary"
+        href="/inventory/movements"
+      >
+        ← Movimientos
+      </Link>
+      <Card className="space-y-2 p-4">
+        <h2 className="font-semibold">{sheet.original_filename}</h2>
+        {sheet.sheet_date && <p>Fecha de la hoja · {sheet.sheet_date}</p>}
+        {first && (
+          <p>
+            {first.technician_name} ·{" "}
+            {first.installation_name ?? "Sin instalación"}
+          </p>
+        )}
+        {sheet.confirmed_at && (
+          <p>Confirmada el {localTime(sheet.confirmed_at)}</p>
+        )}
+        {sheet.voided_at && (
+          <p>
+            Anulada el {localTime(sheet.voided_at)} · {sheet.void_reason}
+          </p>
+        )}
+      </Card>
+      <h2 className="font-semibold">Consumos y anulaciones</h2>
+      <Card className="divide-y divide-border-subtle">
+        {rows.map((row) => (
+          <div className="flex justify-between gap-3 p-4" key={row.id}>
+            <span>
+              {row.material_code} · {row.material_name}
+            </span>
+            <strong>
+              {signed(row.quantity)} {row.unit}
+            </strong>
+          </div>
+        ))}
+        {!rows.length && <p className="p-4">Sin movimientos registrados.</p>}
+      </Card>
+    </div>
+  );
+}
+export default function SheetPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <AppShell title="Detalle de hoja">
+      <Suspense fallback={<Skeleton className="h-44" />}>
+        <SheetDetails params={params} />
+      </Suspense>
+    </AppShell>
+  );
+}

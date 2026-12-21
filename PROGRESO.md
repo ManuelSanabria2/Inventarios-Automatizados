@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 4.2 Asignaciones y devoluciones.
+- **Fase actual:** 4.3 Inventario, historial y ajustes.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -202,3 +202,31 @@ Se añadieron las páginas de acceso en `src/app/(auth)`, el retorno de correo e
 1. Partir de 5 m de T01 en la principal y 0 m en la bodega del técnico. Abrir dos pestañas de asignación con la misma sesión. En cada una elegir el mismo técnico, obra y material. Introducir 6 m y comprobar que no se puede avanzar. Cambiar a 4 m y revisar en ambas antes de confirmar.
 2. Confirmar las dos casi a la vez. Se ejecutó en Chrome con Playwright. El entorno de prueba mantuvo abierta la primera transacción hasta observar en `pg_locks` y `pg_blocking_pids` que la segunda esperaba el bloqueo. Una operación terminó con éxito y la otra mostró T01 y 1 m disponible. Se verificaron 1 m en la principal y 4 m en la del técnico. `supabase/tests/ledger.sql` reproduce la espera con dos sesiones mediante dblink.
 3. Devolver 1,5 m sin instalación. Se simuló la pérdida de la respuesta después de confirmar la devolución. Antes y después de reintentar quedaron 2,5 m en cada bodega y cinco movimientos en total, contando el ingreso inicial.
+
+## 4.3 · Inventario, historial y ajustes
+
+- La navegación Inventario abre `/inventory`. Desde allí se accede al catálogo, la pestaña Por técnico, los ingresos, las asignaciones, las devoluciones, los movimientos y los ajustes. Se marca stock bajo al alcanzar o quedar por debajo del mínimo configurado. Si no hay mínimo, no se genera la alerta.
+- La migración `20261219001100_inventory_audit.sql` deja las consultas de saldo en `stock_balances`, incluida la comprobación de disponibilidad al confirmar hojas. La vista `installation_activity` calcula la actividad por obra en PostgreSQL. Solo cuenta el lado del técnico. Las entregas son brutas, las devoluciones se informan por separado y las anulaciones reducen el consumo. Los movimientos sin instalación afectan la bodega y quedan fuera del desglose por obra.
+- `movement_history` permite consultar los dos lados de cada traslado al filtrar por técnico, con la bodega que corresponde a cada fila. Ambas vistas nuevas respetan los permisos del usuario. En `/inventory/movements` se combinan material, técnico, instalación, tipo y fechas locales inclusivas de Bogotá. El orden por fecha e identificador estabiliza la paginación de 20 movimientos. La ficha de lectura `/sheets/[id]` muestra la hoja vinculada y sus movimientos.
+- El ajuste exige un motivo de al menos cinco caracteres tras recortar espacios. La acción valida la confirmación y el saldo revisado. El servidor genera la vista previa y `adjust_stock` comprueba de nuevo el saldo bajo el bloqueo del material. Si cambia, se exige revisar otra vez. Un ajuste que deje saldo negativo se rechaza, incluso al intentar sumar menos de lo necesario para cubrir un faltante. El movimiento conserva autor, fecha, motivo y cantidad con signo.
+
+### Escenario de control
+
+Se siguió un material en Chrome y en `supabase/tests/inventory.sql`. Los saldos esperados en metros se calcularon a mano.
+
+| Operación | Principal | Técnico |
+| --- | ---: | ---: |
+| Ingreso de 10 | 10 | 0 |
+| Entrega de 6 para Torre A | 4 | 6 |
+| Devolución de 1 para Torre A | 5 | 5 |
+| Hoja autorizada por 7 | 5 | −2 |
+| Ajuste del técnico por +3, Conteo físico | 5 | 1 |
+| Ajuste principal por −1,5, Tubo dañado | 3,5 | 1 |
+
+La interfaz mostró los saldos finales y la alerta de −2. La obra registró 6 asignados, 1 devuelto y 7 consumidos. En SQL se anuló después la hoja y se verificaron 0 consumidos y 8 en la bodega del técnico. En Chrome se intercaló un ingreso de 1 antes de confirmar la resta. Se rechazó la confirmación obsoleta, se compensó ese ingreso de prueba y se volvió a revisar antes de restar. También se probaron el motivo insuficiente, el ajuste que aún dejaría deuda, los filtros combinados, la segunda página y el enlace a la hoja.
+
+### Rendimiento y verificación
+
+- Para reproducir en una base local limpia, crear una cuenta de prueba con organización vacía llamada `QA Inventario 500`. Ejecutar `scripts/inventory-500.sql` con la sesión de esa cuenta. Genera 500 materiales con 10 m cada uno mediante `post_stock_in`. Los dos primeros quedan en el mínimo o por debajo. El script rechaza una organización distinta o con materiales existentes.
+- Se midieron cinco navegaciones directas a `/inventory` en Chrome con Playwright a 360 × 800 y Next.js en modo producción. Desde el inicio de la navegación hasta mostrar el material 20 de la primera página y completar dos cuadros de pintura, las mediciones fueron 469, 767, 417, 434 y 401 ms. Mediana de 434 ms y máximo de 767 ms, por debajo del objetivo de 2 s. La consulta pagina en el servidor.
+- Pasaron lint, TypeScript, 184 pruebas Vitest, la compilación de producción y los 11 archivos de pruebas SQL desde una base limpia. Se regeneraron los tipos. El entorno usó PostgreSQL 17 local con Auth, Storage y PostgREST simulados. La medición no incluye la latencia de un despliegue remoto de Supabase.
