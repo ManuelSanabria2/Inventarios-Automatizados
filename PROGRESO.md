@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 2.1 Acceso y creación de organizaciones.
+- **Fase actual:** 2.2 Acceso, organización y ajustes de detección de errores.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -135,3 +135,11 @@ Se añadieron las páginas de acceso en `src/app/(auth)`, el retorno de correo e
 - Las acciones de `src/lib/auth/actions.ts` usan Supabase Auth, cookies y Zod. La contraseña nueva requiere ocho caracteres. Cuando Supabase oculta la existencia de una cuenta, el registro devuelve instrucciones neutrales. El cierre de sesión afecta a este navegador.
 - Configurar `SITE_URL` con el origen exacto de la aplicación y autorizar en Auth las URL de retorno `/auth/callback` y `/auth/callback?recuperar=1`. Usar el mismo navegador y dominio para solicitar y abrir el enlace PKCE. En local el ejemplo usa http://127.0.0.1:3000.
 - Se verificaron en Chrome a 360 px el acceso anónimo bloqueado, dos registros, el alta separada, el cierre y reingreso, los mensajes de credenciales inválidas y correo duplicado y el cambio de contraseña mediante código simulado. Se usaron las migraciones en PGlite con Auth y PostgREST simulados. Pendiente probar entrega y apertura de correos con Supabase real.
+
+## 2.2 · Ajustes desde Más
+
+- `src/app/(app)/settings` permite editar ambos nombres y cinco parámetros. Restablecer prepara los valores 0,85 / 0,50 / 0,70 / 2 / 5 en el formulario sin alterar nombres. Guardar cambios los hace persistentes.
+- `src/lib/settings-schema.ts` acepta coma o punto decimal, exige umbrales de 0 a 1, asignación mayor que revisión, factor mínimo de 1 y muestras enteras positivas. `getOrgSettings()` en `src/lib/org-settings.ts` devuelve los cinco números de la organización de la sesión.
+- La migración `20261219000500_org_settings.sql` endurece las restricciones y añade una operación atómica con permisos del usuario y RLS. Si hay datos previos con umbrales iguales o factor inferior a 1, se deben revisar antes de aplicar la migración. Los tipos de `src/lib/types/database.ts` se regeneraron con la CLI.
+- Pasaron lint, TypeScript, 22 pruebas Vitest, build de producción, isolation.sql y settings.sql. Se compiló una copia en D: por el espacio limitado de C:. En Chrome se comprobó el guardado, recarga, aislamiento de la segunda cuenta, rechazo de umbrales iguales y restablecimiento sin cambiar el nombre.
+- Prueba manual pendiente con el entorno real de Supabase y las migraciones aplicadas. Abrir Más, guardar un cambio, recargar, restablecer y guardar de nuevo. Confirmar que el panel refleja los nombres y la otra cuenta conserva sus parámetros.

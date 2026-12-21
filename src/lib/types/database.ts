@@ -765,6 +765,18 @@ export type Database = {
         Args: { p_items: Json; p_reason: string; p_technician_id: string };
         Returns: Json;
       };
+      save_org_settings: {
+        Args: {
+          p_auto: number;
+          p_company: string;
+          p_confidence: number;
+          p_factor: number;
+          p_full_name: string;
+          p_review: number;
+          p_samples: number;
+        };
+        Returns: undefined;
+      };
       void_sheet: {
         Args: { p_reason: string; p_sheet_id: string };
         Returns: Json;
