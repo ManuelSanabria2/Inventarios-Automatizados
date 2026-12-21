@@ -583,6 +583,13 @@ export type Database = {
             foreignKeyName: "sheets_org_id_technician_id_fkey";
             columns: ["org_id", "technician_id"];
             isOneToOne: false;
+            referencedRelation: "technician_overview";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "sheets_org_id_technician_id_fkey";
+            columns: ["org_id", "technician_id"];
+            isOneToOne: false;
             referencedRelation: "technicians";
             referencedColumns: ["org_id", "id"];
           },
@@ -704,6 +711,13 @@ export type Database = {
             foreignKeyName: "warehouses_org_id_technician_id_fkey";
             columns: ["org_id", "technician_id"];
             isOneToOne: false;
+            referencedRelation: "technician_overview";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "warehouses_org_id_technician_id_fkey";
+            columns: ["org_id", "technician_id"];
+            isOneToOne: false;
             referencedRelation: "technicians";
             referencedColumns: ["org_id", "id"];
           },
@@ -740,6 +754,27 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "warehouses";
             referencedColumns: ["org_id", "id"];
+          },
+        ];
+      };
+      technician_overview: {
+        Row: {
+          full_name: string;
+          has_negative: boolean;
+          id: string;
+          is_active: boolean;
+          item_count: number;
+          org_id: string;
+          phone: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "technicians_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
           },
         ];
       };

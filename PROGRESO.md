@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 3.4 Ingresos de material a la bodega principal.
+- **Fase actual:** 4.1 Técnicos e instalaciones.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -181,3 +181,10 @@ Se añadieron las páginas de acceso en `src/app/(auth)`, el retorno de correo e
 - En Chrome a 360 y 1366 px, con saldos iniciales en cero, el CSV de control dejó M1 en 1,5 m y M2 en 3 m, para un total de 4,5 m. Se omitieron y reportaron un código inexistente, otro inactivo y una cantidad cero. Repetir el archivo con “Remisión 1234” conservó los dos movimientos. Con 501 materiales de 2 m, se simuló un fallo antes de aplicar el segundo lote y una respuesta perdida después de confirmarlo al reintentar. Quedaron los 501 ingresos previstos, con saldo conjunto final de 1006,5 m incluyendo el CSV inicial.
 - Se volvió a probar en Chrome la importación de catálogo con 1000 altas y 1000 actualizaciones al reimportar, sin duplicados.
 - Se usó PGlite con Auth y PostgREST simulados. Queda pendiente verificar en Supabase real después de aplicar la migración. Para reproducir la prueba, elegir dos materiales activos, anotar sus saldos y cargar una fila por material, más una con código inexistente. Comparar los incrementos y repetir el archivo con la misma referencia para comprobar el aviso de duplicado.
+
+## 4.1 · Técnicos e instalaciones
+
+- Equipo abre las pestañas de técnicos e instalaciones. Los datos se consultan por organización con RLS y se validan con Zod al guardar. Se permite editar y cambiar el estado sin borrar el historial. El código de obra es único dentro de la organización.
+- La vista technician_overview usa los permisos del usuario y cuenta materiales con saldo distinto de cero. Cada saldo negativo se detecta de forma independiente. Al cambiar el nombre del técnico se actualiza el de la bodega solo si seguía usando el nombre anterior. La migración 20261219000900 incluye esta sincronización.
+- TechnicianSelect excluye inactivos sin saldo e identifica los inactivos con saldo. Al desactivar se avisa que deben devolver el material y se permite continuar. InstallationSelect ofrece las obras abiertas. Ambos permiten buscar.
+- Pasaron lint, TypeScript, 150 pruebas Vitest, compilación de producción, team.sql e isolation.sql. En Chrome a 360 px se creó un técnico desde Equipo y se comprobó directamente que tenía una única bodega de tipo technician. Se conservó su identificador tras editar, desactivar y reactivar. Se probó la advertencia con saldo, el alta y edición de obras, el código duplicado, la búsqueda sin tildes, los filtros, el cierre y la reapertura. Se revisó también la vista a 1366 px. Entorno local con PGlite, Auth y PostgREST simulados.
