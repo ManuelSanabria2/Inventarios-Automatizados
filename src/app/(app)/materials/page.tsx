@@ -65,6 +65,12 @@ export default async function MaterialsPage({
           <Link href="/inventory" className={link + " text-sm"}>
             Bodega principal
           </Link>
+          <Link href="/inventory/assign" className={link + " text-sm"}>
+            Asignar material
+          </Link>
+          <Link href="/inventory/return" className={link + " text-sm"}>
+            Recibir devolución
+          </Link>
           <Link href="/inventory/import" className={link + " text-sm"}>
             Importar ingresos
           </Link>

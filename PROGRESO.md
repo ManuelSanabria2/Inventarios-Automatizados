@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 4.1 Técnicos e instalaciones.
+- **Fase actual:** 4.2 Asignaciones y devoluciones.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -188,3 +188,17 @@ Se añadieron las páginas de acceso en `src/app/(auth)`, el retorno de correo e
 - La vista technician_overview usa los permisos del usuario y cuenta materiales con saldo distinto de cero. Cada saldo negativo se detecta de forma independiente. Al cambiar el nombre del técnico se actualiza el de la bodega solo si seguía usando el nombre anterior. La migración 20261219000900 incluye esta sincronización.
 - TechnicianSelect excluye inactivos sin saldo e identifica los inactivos con saldo. Al desactivar se avisa que deben devolver el material y se permite continuar. InstallationSelect ofrece las obras abiertas. Ambos permiten buscar.
 - Pasaron lint, TypeScript, 150 pruebas Vitest, compilación de producción, team.sql e isolation.sql. En Chrome a 360 px se creó un técnico desde Equipo y se comprobó directamente que tenía una única bodega de tipo technician. Se conservó su identificador tras editar, desactivar y reactivar. Se probó la advertencia con saldo, el alta y edición de obras, el código duplicado, la búsqueda sin tildes, los filtros, el cierre y la reapertura. Se revisó también la vista a 1366 px. Entorno local con PGlite, Auth y PostgREST simulados.
+
+## 4.2 · Asignaciones y devoluciones
+
+- Inventario y Bodega principal enlazan a `/inventory/assign` y `/inventory/return`. La página `/technicians/[id]` muestra saldos distintos de cero de la bodega del técnico, incluidos negativos e inactivos. El buscador de movimientos solo permite mover materiales activos con disponibilidad positiva. La instalación es opcional en ambos sentidos y, si se selecciona, debe estar abierta y pertenecer a la empresa.
+- La vista de edición comprueba cantidades positivas con hasta tres decimales y permite corregir la línea existente al seleccionar de nuevo el material. La revisión agrupa los totales por unidad. Las acciones `assignMaterial` y `returnMaterial` autentican, revalidan con Zod y envían los identificadores, las cantidades, la nota y una clave UUID. La organización y las bodegas se determinan en PostgreSQL.
+- La migración `20261219001000_transfers.sql` conserva el bloqueo por organización y material en orden de identificador. Se comprueba el saldo de origen después de obtener el bloqueo. Cada ítem crea un par con el mismo grupo y cantidades opuestas. Cualquier error revierte todos los pares. `INSUFFICIENT_STOCK` informa el código, la unidad y la disponibilidad leída bajo bloqueo. La pantalla actualiza el material afectado y permite corregir la cantidad.
+- `transfer_requests` tiene RLS y no admite acceso directo del cliente. La reserva de la clave, la escritura de ambos movimientos con esa referencia y el recibo se confirman juntos. Un reintento idéntico devuelve el recibo anterior. Cambiar los datos con la misma clave produce `IDEMPOTENCY_CONFLICT`. Una transacción fallida libera la clave. Las llamadas SQL antiguas de 1.2 sin referencia siguen siendo válidas y no tienen deduplicación. La interfaz exige la clave en ambos sentidos y la reutiliza al reintentar desde el resumen. Volver a armar una operación crea una clave nueva.
+- Se regeneraron los tipos de Supabase. Pasaron lint, TypeScript, las 164 pruebas de Vitest, la compilación de producción y los diez archivos de pruebas SQL sobre PostgreSQL 17 local con las migraciones desde cero. `supabase/tests/transfers.sql` cubre integración, repetición, conflicto de clave, cambios de saldo, rechazo de duplicados y reversión completa. El entorno local simula Auth, Storage y PostgREST. Pendiente comprobar en Supabase real.
+
+### Prueba de dos pestañas
+
+1. Partir de 5 m de T01 en la principal y 0 m en la bodega del técnico. Abrir dos pestañas de asignación con la misma sesión. En cada una elegir el mismo técnico, obra y material. Introducir 6 m y comprobar que no se puede avanzar. Cambiar a 4 m y revisar en ambas antes de confirmar.
+2. Confirmar las dos casi a la vez. Se ejecutó en Chrome con Playwright. El entorno de prueba mantuvo abierta la primera transacción hasta observar en `pg_locks` y `pg_blocking_pids` que la segunda esperaba el bloqueo. Una operación terminó con éxito y la otra mostró T01 y 1 m disponible. Se verificaron 1 m en la principal y 4 m en la del técnico. `supabase/tests/ledger.sql` reproduce la espera con dos sesiones mediante dblink.
+3. Devolver 1,5 m sin instalación. Se simuló la pérdida de la respuesta después de confirmar la devolución. Antes y después de reintentar quedaron 2,5 m en cada bodega y cinco movimientos en total, contando el ingreso inicial.

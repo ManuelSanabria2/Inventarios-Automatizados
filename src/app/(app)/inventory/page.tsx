@@ -45,6 +45,17 @@ export default async function Inventory({
         <Link className={link} href="/materials">
           ← Catálogo de materiales
         </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+            href="/inventory/assign"
+          >
+            Asignar material
+          </Link>
+          <Link className={link} href="/inventory/return">
+            Recibir devolución
+          </Link>
+        </div>
         <Form
           key={args.p_search}
           action="/inventory"

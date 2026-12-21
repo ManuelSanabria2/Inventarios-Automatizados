@@ -179,7 +179,7 @@ export function Combobox({
             </span>
             <ChevronDownIcon
               className={cn(
-                "shrink-0 text-foreground-muted transition-transform",
+                "size-5 shrink-0 text-foreground-muted transition-transform",
                 open && "rotate-180"
               )}
             />
@@ -203,7 +203,7 @@ export function Combobox({
             className="absolute left-0 right-0 z-50 mt-1.5 rounded-xl border border-border bg-surface p-2 shadow-lg"
           >
             <div className="relative mb-2">
-              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+              <SearchIcon className="pointer-events-none absolute size-4 left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
               <input
                 ref={searchInputRef}
                 type="search"

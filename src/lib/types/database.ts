@@ -676,6 +676,36 @@ export type Database = {
           },
         ];
       };
+      transfer_requests: {
+        Row: {
+          org_id: string;
+          payload: NonNullable<Json>;
+          request_id: string;
+          result: Json | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          org_id: string;
+          payload: NonNullable<Json>;
+          request_id: string;
+          result?: Json | null;
+        };
+        Update: {
+          org_id?: string;
+          payload?: NonNullable<Json>;
+          request_id?: string;
+          result?: Json | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "transfer_requests_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       warehouses: {
         Row: {
           id: string;
@@ -811,9 +841,10 @@ export type Database = {
       };
       assign_material: {
         Args: {
-          p_installation_id: string;
-          p_items: Json;
-          p_reason: string;
+          p_installation_id?: string;
+          p_items?: Json;
+          p_reason?: string;
+          p_reference?: string;
           p_technician_id: string;
         };
         Returns: Json;
@@ -880,7 +911,13 @@ export type Database = {
         Returns: Json;
       };
       return_material: {
-        Args: { p_items: Json; p_reason: string; p_technician_id: string };
+        Args: {
+          p_installation_id?: string;
+          p_items: Json;
+          p_reason?: string;
+          p_reference?: string;
+          p_technician_id: string;
+        };
         Returns: Json;
       };
       save_org_settings: {
@@ -912,6 +949,17 @@ export type Database = {
       stock_import_materials: {
         Args: { p_codes: string[] };
         Returns: {
+          code: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          unit: string;
+        }[];
+      };
+      transfer_stock: {
+        Args: { p_technician_id?: string };
+        Returns: {
+          balance: number;
           code: string;
           id: string;
           is_active: boolean;

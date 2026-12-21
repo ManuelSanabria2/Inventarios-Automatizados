@@ -81,6 +81,12 @@ function TechnicianCard({ item }: { item: Technician }) {
         )}
       </div>
       <CardFooter>
+        <Link
+          className="mr-auto inline-flex min-h-11 items-center text-sm font-medium text-primary"
+          href={"/technicians/" + item.id}
+        >
+          Bodega
+        </Link>
         <Editor kind="technician" item={item} />
         <StatusButton kind="technician" item={item} />
       </CardFooter>
