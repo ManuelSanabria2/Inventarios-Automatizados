@@ -121,6 +121,13 @@ export type Database = {
             foreignKeyName: "inventory_movements_org_id_sheet_id_fkey";
             columns: ["org_id", "sheet_id"];
             isOneToOne: false;
+            referencedRelation: "sheet_overview";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_org_id_sheet_id_fkey";
+            columns: ["org_id", "sheet_id"];
+            isOneToOne: false;
             referencedRelation: "sheets";
             referencedColumns: ["org_id", "id"];
           },
@@ -473,6 +480,13 @@ export type Database = {
             foreignKeyName: "sheet_lines_org_id_sheet_id_fkey";
             columns: ["org_id", "sheet_id"];
             isOneToOne: false;
+            referencedRelation: "sheet_overview";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "sheet_lines_org_id_sheet_id_fkey";
+            columns: ["org_id", "sheet_id"];
+            isOneToOne: false;
             referencedRelation: "sheets";
             referencedColumns: ["org_id", "id"];
           },
@@ -497,6 +511,7 @@ export type Database = {
           notes: string | null;
           org_id: string;
           original_filename: string;
+          processing_requested_at: string | null;
           quality_notes: Json | null;
           sheet_date: string | null;
           status: string;
@@ -526,6 +541,7 @@ export type Database = {
           notes?: string | null;
           org_id: string;
           original_filename: string;
+          processing_requested_at?: string | null;
           quality_notes?: Json | null;
           sheet_date?: string | null;
           status?: string;
@@ -554,6 +570,7 @@ export type Database = {
           notes?: string | null;
           org_id?: string;
           original_filename?: string;
+          processing_requested_at?: string | null;
           quality_notes?: Json | null;
           sheet_date?: string | null;
           status?: string;
@@ -834,6 +851,13 @@ export type Database = {
             foreignKeyName: "inventory_movements_org_id_sheet_id_fkey";
             columns: ["org_id", "sheet_id"];
             isOneToOne: false;
+            referencedRelation: "sheet_overview";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_org_id_sheet_id_fkey";
+            columns: ["org_id", "sheet_id"];
+            isOneToOne: false;
             referencedRelation: "sheets";
             referencedColumns: ["org_id", "id"];
           },
@@ -843,6 +867,35 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "warehouses";
             referencedColumns: ["org_id", "id"];
+          },
+        ];
+      };
+      sheet_overview: {
+        Row: {
+          alert_count: number | null;
+          created_at: string;
+          extraction_error: string | null;
+          extraction_started_at: string | null;
+          id: string;
+          installation_code: string | null;
+          installation_name: string | null;
+          mime_type: string;
+          org_id: string;
+          original_filename: string;
+          processing_requested_at: string | null;
+          sheet_date: string | null;
+          status: string;
+          storage_path: string;
+          technician_name: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "sheets_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1010,6 +1063,21 @@ export type Database = {
         Args: { p_items: Json; p_reference: string };
         Returns: Json;
       };
+      register_uploaded_sheet: {
+        Args: {
+          p_allow_duplicate: boolean;
+          p_date?: string;
+          p_filename: string;
+          p_hash: string;
+          p_id: string;
+          p_installation?: string;
+          p_mime: string;
+          p_size: number;
+          p_technician: string;
+        };
+        Returns: Json;
+      };
+      request_sheet_processing: { Args: { p_id: string }; Returns: string };
       return_material: {
         Args: {
           p_installation_id?: string;

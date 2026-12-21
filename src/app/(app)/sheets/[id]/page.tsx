@@ -1,3 +1,5 @@
+import { bucket } from "@/lib/domain/sheet-files";
+import { statusLabel } from "../status";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -16,7 +18,9 @@ async function SheetDetails({ params }: { params: Promise<{ id: string }> }) {
   const db = await createClient();
   const { data: sheet, error } = await db
     .from("sheets")
-    .select("original_filename,sheet_date,confirmed_at,voided_at,void_reason")
+    .select(
+      "original_filename,sheet_date,confirmed_at,voided_at,void_reason,status,processing_requested_at,storage_path"
+    )
     .eq("org_id", orgId)
     .eq("id", id)
     .maybeSingle();
@@ -32,17 +36,39 @@ async function SheetDetails({ params }: { params: Promise<{ id: string }> }) {
       .order("material_code")
       .range(start, end)
   );
-  const first = rows[0];
+  const { data: signedFile } = sheet.storage_path.startsWith(
+    orgId + "/" + id + "/"
+  )
+    ? await db.storage.from(bucket).createSignedUrl(sheet.storage_path, 300)
+    : { data: null };
+  const { data: overview } = await db
+    .from("sheet_overview")
+    .select("technician_name,installation_name")
+    .eq("org_id", orgId)
+    .eq("id", id)
+    .maybeSingle();
+  const first = overview ?? rows[0];
   return (
     <div className="space-y-4 wrap-anywhere">
       <Link
         className="inline-flex min-h-11 items-center font-medium text-primary"
-        href="/inventory/movements"
+        href="/sheets"
       >
-        ← Movimientos
+        ← Hojas
       </Link>
       <Card className="space-y-2 p-4">
         <h2 className="font-semibold">{sheet.original_filename}</h2>
+        <p>{statusLabel(sheet.status, sheet.processing_requested_at)}</p>
+        {signedFile?.signedUrl && (
+          <a
+            href={signedFile.signedUrl}
+            rel="noopener noreferrer"
+            target="_blank"
+            className="inline-flex min-h-11 items-center text-primary font-medium"
+          >
+            Abrir archivo original ↗
+          </a>
+        )}
         {sheet.sheet_date && <p>Fecha de la hoja · {sheet.sheet_date}</p>}
         {first && (
           <p>
