@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 3.1 Gestión de materiales y alias.
+- **Fase actual:** 3.2 Núcleo de importación de Excel.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -151,3 +151,13 @@ Se añadieron las páginas de acceso en `src/app/(auth)`, el retorno de correo e
 - `20261219000600_material_catalog.sql` añade consultas con RLS para códigos literales, nombres normalizados, categorías, saldos por bodega y alias. Los campos normalizados se pueden omitir al insertar y los triggers existentes calculan su contenido. Se regeneró `src/lib/types/database.ts`. En `src/components/ui/select.tsx` se corrigió el tamaño de la flecha que tapaba los campos.
 - Pasaron npm run check con 33 pruebas, npm run build, isolation.sql y materials.sql. En Chrome a 360 y 1366 px se comprobaron alta y edición, unidad libre, códigos duplicados, búsqueda por nombre con tildes y pulgadas, filtros, paginación, desactivación, reactivación, altas y bajas de alias y conflictos propios y con otro material. Las dos organizaciones usaron las mismas referencias sin mezclarse. Se probaron las migraciones con PGlite y una simulación local de Auth y PostgREST.
 - Pendiente de comprobación en Supabase real. Tras aplicar la migración, buscar un material con existencias repartidas y comparar el saldo de la principal con el detalle. Intentar agregar en otro material un alias equivalente con tildes y comprobar que el aviso identifica al propietario original.
+
+## 3.2 · Núcleo de importación de Excel
+
+`src/lib/domain/excel/index.ts` exporta las funciones, los tipos y los esquemas Zod de catálogo e ingresos. Se añadió SheetJS CE 0.20.3 en package.json y package-lock.json. El módulo trabaja en memoria sin interfaz, red ni acceso a la base.
+
+- `readWorkbook(buffer, hoja)` toma la primera hoja o la indicada por nombre o índice desde cero. Devuelve sheetName, sheetNames, headers y rows. La primera fila con contenido define los encabezados. El límite de 5000 se aplica a los datos con contenido de la hoja elegida. El símbolo excelRowNumber preserva la posición física en memoria para validar antes de serializar.
+- `mapColumns(headers, kind)` devuelve mapping y missing. El mapeo conserva las claves originales de la hoja. Si hay varios sinónimos se prefiere el título de la plantilla.
+- `validateRows(rows, mapping, kind, context)` recibe existingCodes como Map de código a booleano de actividad o como Set de códigos y un inactiveCodes opcional. Compara códigos exactos después de recortar espacios, de acuerdo con la unicidad del catálogo. Marca todas las apariciones de un código duplicado. El catálogo devuelve action create o update y los ingresos rechazan materiales ausentes o inactivos. Se redondea a tres decimales y se descartan del resultado válido las filas con errores.
+- `buildTemplate(kind)` genera un ArrayBuffer XLSX con dos ejemplos. Los códigos de ingresos corresponden al catálogo de ejemplo.
+- Pasaron 62 pruebas de Excel en excel.test.ts, 95 en total, lint, TypeScript y compilación. Como comprobación manual posterior, abrir ambas plantillas en Excel, insertar una fila vacía antes de una cantidad incorrecta y verificar que el error muestre el número de fila físico. La carga desde la interfaz y la persistencia quedan fuera de esta fase.
