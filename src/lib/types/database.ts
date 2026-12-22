@@ -1139,6 +1139,7 @@ export type Database = {
         Returns: Json;
       };
       current_org_id: { Args: Record<PropertyKey, never>; Returns: string };
+      dashboard_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       finish_sheet_extraction: {
         Args: { p_id: string; p_result: Json; p_started_at: string };
         Returns: boolean;
@@ -1156,6 +1157,20 @@ export type Database = {
           p_total: number;
         };
         Returns: Json;
+      };
+      low_stock_catalog: {
+        Args: { p_search?: string };
+        Returns: {
+          category: string;
+          code: string;
+          id: string;
+          is_active: boolean;
+          main_balance: number;
+          max_reasonable_qty: number;
+          min_stock: number;
+          name: string;
+          unit: string;
+        }[];
       };
       match_materials: {
         Args: { p_limit?: number; p_text: string };
