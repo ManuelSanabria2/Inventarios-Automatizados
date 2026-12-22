@@ -128,6 +128,23 @@ const order = (a: Candidate, b: Candidate) =>
   b.score - a.score ||
   (a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
 
+export function lineMeasures(
+  rawText: string,
+  isCode: (text: string) => boolean
+) {
+  // Quitar únicamente códigos identificados, para que MAT-425 no añada el calibre 425.
+  return extractMeasures(
+    rawText.replace(codePattern, (token) =>
+      isCode(token) &&
+      /^[\p{L}\d]+(?:[-_][\p{L}\d]+)*[-_]\d+$/u.test(token) &&
+      /\p{L}/u.test(token) &&
+      !/\d(?:mm|cm|in|mts?|pulg|x\d)/i.test(token)
+        ? " "
+        : token
+    )
+  );
+}
+
 export function resolveLine(
   rawText: string,
   candidatesFromDb: readonly DbCandidate[],
@@ -151,16 +168,9 @@ export function resolveLine(
     return empty;
   const byId = new Map<string, Candidate>();
   const tokens = codeTokens(rawText);
-  // Quitar únicamente códigos identificados, para que MAT-425 no añada el calibre 425.
-  const dimensions = extractMeasures(
-    rawText.replace(codePattern, (token) =>
-      materialsByCode.get(token)?.is_active &&
-      /^[\p{L}\d]+(?:[-_][\p{L}\d]+)*[-_]\d+$/u.test(token) &&
-      /\p{L}/u.test(token) &&
-      !/\d(?:mm|cm|in|mts?|pulg|x\d)/i.test(token)
-        ? " "
-        : token
-    )
+  const dimensions = lineMeasures(
+    rawText,
+    (token) => materialsByCode.get(token)?.is_active === true
   );
   function add(
     material: CodeMaterial,
