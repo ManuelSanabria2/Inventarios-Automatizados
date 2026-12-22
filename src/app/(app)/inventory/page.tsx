@@ -70,13 +70,17 @@ export default async function Inventory({
           })}
         </nav>
         <InventoryActions page="inventory" />
-        {technicians ? <TechnicianList /> : <MainWarehouse params={params} />}
+        {technicians ? (
+          <TechnicianList negativeOnly={params.negative === "1"} />
+        ) : (
+          <MainWarehouse params={params} />
+        )}
       </div>
     </AppShell>
   );
 }
 
-async function TechnicianList() {
+async function TechnicianList({ negativeOnly }: { negativeOnly: boolean }) {
   const people = await getTechnicians();
   const negatives = people.filter((p) => p.has_negative);
   if (!people.length)
@@ -92,17 +96,30 @@ async function TechnicianList() {
     );
   return (
     <>
-      {negatives.length > 0 && (
-        <p
-          role="alert"
-          className="rounded-xl border border-error-border bg-error-bg p-4 text-error-fg"
-        >
-          <Badge variant="error">Saldo negativo</Badge> Revisa las bodegas de{" "}
-          {negatives.map((t) => t.full_name).join(", ")}.
-        </p>
+      {negativeOnly ? (
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span>
+            {negatives.length
+              ? "Técnicos con saldo negativo"
+              : "No hay saldos negativos"}
+          </span>
+          <Link className={link} href="/inventory?tab=technicians">
+            Ver todos
+          </Link>
+        </div>
+      ) : (
+        negatives.length > 0 && (
+          <p
+            role="alert"
+            className="rounded-xl border border-error-border bg-error-bg p-4 text-error-fg"
+          >
+            <Badge variant="error">Saldo negativo</Badge> Revisa las bodegas de{" "}
+            {negatives.map((t) => t.full_name).join(", ")}.
+          </p>
+        )
       )}
       <div className="grid gap-3 lg:grid-cols-2">
-        {people.map((t) => (
+        {(negativeOnly ? negatives : people).map((t) => (
           <Link key={t.id} href={"/technicians/" + t.id}>
             <Card className="flex h-full flex-wrap items-center justify-between gap-3 p-4 hover:border-primary">
               <div className="min-w-0 wrap-anywhere">
@@ -135,21 +152,36 @@ async function MainWarehouse({ params }: { params: SearchParams }) {
   const { page, args } = buildMaterialFilter(params);
   const start = (page - 1) * pageSize;
   const db = await createClient();
+  const lowOnly = params.low === "1";
   const result = await db
-    .rpc("search_catalog", { p_search: args.p_search }, { count: "exact" })
+    .rpc(
+      lowOnly ? "low_stock_catalog" : "search_catalog",
+      { p_search: args.p_search },
+      { count: "exact" }
+    )
     .order("code")
     .range(start, start + pageSize - 1);
   const { data, total, href } = readPage(result, page, "/inventory", {
     q: args.p_search,
+    ...(lowOnly ? { low: "1" } : {}),
   });
 
   return (
     <>
+      {lowOnly && (
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <Badge variant="warning">Stock bajo</Badge>
+          <Link className={link} href="/inventory">
+            Ver todo el inventario
+          </Link>
+        </div>
+      )}
       <Form
         key={args.p_search}
         action="/inventory"
         className="flex items-end gap-3"
       >
+        {lowOnly && <input type="hidden" name="low" value="1" />}
         <Input
           aria-label="Buscar por código o nombre"
           placeholder="Código o nombre"
@@ -172,16 +204,30 @@ async function MainWarehouse({ params }: { params: SearchParams }) {
       <ResponsiveList<CatalogItem>
         items={data}
         getKey={(v) => v.id}
-        emptyTitle={args.p_search ? "No hay coincidencias" : "Sin materiales"}
+        emptyTitle={
+          args.p_search
+            ? "No hay coincidencias"
+            : lowOnly
+              ? "No hay materiales con stock bajo"
+              : "Sin materiales"
+        }
         emptyDescription={
           args.p_search
             ? "Prueba con otro código o nombre."
-            : "Agrega materiales al catálogo para ver sus saldos."
+            : lowOnly
+              ? "Los saldos están por encima de los mínimos definidos."
+              : "Agrega materiales al catálogo para ver sus saldos."
         }
         emptyAction={
           <Link
             className={link}
-            href={args.p_search ? "/inventory" : "/materials"}
+            href={
+              args.p_search
+                ? lowOnly
+                  ? "/inventory?low=1"
+                  : "/inventory"
+                : "/materials"
+            }
           >
             {args.p_search ? "Limpiar búsqueda" : "Ver catálogo"}
           </Link>

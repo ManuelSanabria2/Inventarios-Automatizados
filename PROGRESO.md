@@ -413,3 +413,32 @@ La prueba contrasta estos cálculos con el libro y `stock_balances`. Hay dos con
 - Los selectores de Excel esperan a que React conecte el formulario. Las pantallas del recorrido tienen estados de carga y una pestaña con un conflicto de versión deja de reenviar el borrador al cerrarse. [Pruebas SQL](supabase/tests/sheet_activity.sql) en PostgreSQL 17.12 local para aislamiento, contador, lecturas atascadas y sustitución segura. Pasaron los 19 archivos SQL y los ocho controles de verificación.
 - Pasaron los cuatro recorridos de Playwright, las 527 pruebas de Vitest, ESLint, TypeScript y la compilación local de producción. Se ejecutaron por separado para evitar que dos bases temporales compitieran por recursos.
 - La variable de prueba de [Playwright](playwright.config.ts) habilita la [respuesta fija](e2e/extraction.json) únicamente fuera de producción y Vercel, con Supabase apuntando a `http://127.0.0.1:54590`. El archivo pasa por Zod, el matching y las validaciones normales. Auth, Storage y el transporte de Supabase se simulan. PGlite ejecuta las migraciones y las funciones SQL reales. Pendiente repetir en teléfono físico con Supabase, red móvil y Gemini reales.
+
+## Fase 8.1 · Panel de inicio
+
+### Qué se cuenta
+
+- [Inicio](<src/app/(app)/dashboard/page.tsx>) obtiene el resumen en el servidor con una llamada a `dashboard_summary()`. Las [funciones SQL](supabase/migrations/20261219002000_dashboard.sql) son de lectura, `STABLE SECURITY INVOKER`, con ruta de búsqueda fija, organización de la sesión, RLS y ejecución restringida a usuarios autenticados. El panel incluye [carga](<src/app/(app)/dashboard/loading.tsx>), [reintento](<src/app/(app)/dashboard/error.tsx>) y acceso a la plantilla de catálogo para una cuenta nueva.
+- Hojas por revisar y con error corresponden a `ready_for_review` y `failed`. En [inventario](<src/app/(app)/inventory/page.tsx>), las tarjetas abren las listas filtradas. `low_stock_catalog` considera los materiales con mínimo definido, incluidos los inactivos para mantener el criterio de bodega. Si nunca hubo movimientos, el saldo es cero. La igualdad con el mínimo genera alerta. Un técnico con varios materiales en negativo cuenta una sola vez, aunque esté inactivo.
+- Los cinco materiales con mayor consumo se ordenan por cantidad descendente y, en empate, por código. Se usan movimientos de consumo registrados en los últimos 30 días, incluido el límite, de hojas que siguen confirmadas. Una anulación saca el consumo del listado. Cada barra usa la cantidad en su propia unidad y la compara con la primera del listado. No se suman unidades de materiales distintos.
+- Los diez movimientos más recientes incluyen las anulaciones. Se ordenan por fecha de registro e identificador descendentes, con hora de Bogotá. Los que provienen de una hoja enlazan a su detalle. La [migración 21](supabase/migrations/20261219002100_dashboard_performance.sql) limita la lectura antes de unir los nombres y consulta una vez los saldos de la principal desde `stock_balances` en `search_catalog`. Los resultados intermedios solo duran la consulta.
+
+### Comprobación local
+
+- [Prueba SQL](supabase/tests/dashboard.sql) con dos empresas, límites de tiempo, hoja anulada, empate, búsqueda, conteos, orden, permisos y cuenta vacía. En PostgreSQL 17.12 pasaron los 20 archivos SQL y los ocho [controles de instalación](scripts/verify-mvp.sql).
+- [Playwright](e2e/review.spec.ts) abre primero una cuenta vacía y luego carga [datos ficticios](e2e/dashboard.sql) en una transacción que revierte al terminar. Son 500 ingresos para 500 materiales y 450 hojas con diez consumos cada una. El primero del listado tiene 450 × 10 = 4.500 m. Se esperan dos hojas pendientes, una fallida, tres materiales en el mínimo y una técnica con saldo negativo.
+- Para repetir la medición, abrir una sesión de PowerShell en el proyecto con Chrome instalado y los puertos 3348 y 54590 libres. Usar estos valores de prueba únicamente en esa sesión local y cerrarla al finalizar.
+
+```powershell
+$env:NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54590"
+$env:NEXT_PUBLIC_SUPABASE_ANON_KEY = "local-public-test"
+$env:GEMINI_API_KEY = "local-test-only"
+$env:SITE_URL = "http://127.0.0.1:3348"
+npm run build
+$env:DASHBOARD_PRODUCTION = "1"
+npm run test:e2e -- -g "5000 movimientos"
+```
+
+Con la compilación local de producción, Chrome a 360 × 800 px tardó **712, 558 y 533 ms** en tres navegaciones, desde el inicio de cada navegación hasta detectar el décimo movimiento visible en la página. El ancho del documento fue de 360 px. La prueba exige menos de 2.000 ms en cada pasada con `DASHBOARD_PRODUCTION=1`. La sesión ya estaba iniciada y la página se había abierto sin catálogo. PGlite ejecutó las migraciones y consultas reales con transporte de Supabase y Auth simulados. Se debe repetir la medición en el despliegue con la red y el teléfono del cliente.
+
+Pasaron los cinco recorridos móviles, 528 pruebas de Vitest, ESLint, TypeScript y la compilación de producción. Para la [comprobación en el entorno del cliente](PUESTA_EN_MARCHA.md), cotejar las cuatro tarjetas con sus listas y verificar que al anular una hoja su consumo sale de las barras y permanece su reversión en el historial.

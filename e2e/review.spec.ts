@@ -1,5 +1,5 @@
 import { utils, write } from "xlsx";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { createTestDatabase } from "../scripts/test-database";
@@ -68,6 +68,8 @@ const rpc: Record<string, string[]> = {
   start_sheet_extraction: ["p_id", "p_model"],
   sheet_matching_context: ["p_id", "p_started_at", "p_texts", "p_codes"],
   finish_sheet_extraction: ["p_id", "p_started_at", "p_result"],
+  dashboard_summary: [],
+  low_stock_catalog: ["p_search"],
   sheet_activity: ["p_watched"],
   sheet_review_context: ["p_id"],
   review_inputs: ["p_id", "p_header", "p_catalog"],
@@ -258,6 +260,17 @@ const server = createServer(async (req, res) => {
       "(" +
       args.map((_, i) => "$" + (i + 1)).join(",") +
       ")";
+    if (name === "low_stock_catalog") {
+      const { rows } = await db.query(
+        "select * from " + fn + " order by code",
+        values
+      );
+      res.setHeader(
+        "content-range",
+        "0-" + Math.max(0, rows.length - 1) + "/" + rows.length
+      );
+      return json(rows);
+    }
     const table = [
       "transfer_stock",
       "stock_import_materials",
@@ -328,6 +341,9 @@ test.afterAll(async () => {
   await db?.close();
 });
 test.beforeEach(async ({ page, baseURL }) => {
+  await setSession(page, baseURL!);
+});
+async function setSession(page: Page, baseURL: string) {
   const session = {
     access_token: "test.jwt.local",
     refresh_token: "test",
@@ -337,7 +353,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   };
   await page.context().addCookies([
     {
-      url: baseURL!,
+      url: baseURL,
       name: "sb-127-auth-token",
       value:
         "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"),
@@ -350,7 +366,7 @@ test.beforeEach(async ({ page, baseURL }) => {
       document.head.append(style);
     });
   });
-});
+}
 test("revisar a 360 px, recuperar el borrador y confirmar una sola vez", async ({
   page,
 }) => {
@@ -767,4 +783,93 @@ test("recupera una hoja sin líneas y reemplaza una lectura fallida tras un cort
       )
     ).rows
   ).toHaveLength(1);
+});
+
+test("panel móvil con 5000 movimientos", async ({ page, baseURL }) => {
+  const previous = { userId: user.id, org };
+  try {
+    user.id = crypto.randomUUID();
+    await db.exec(`begin; reset role;
+      insert into auth.users(id) values ('${user.id}');
+      set local role authenticated;
+      set local request.jwt.claim.sub='${user.id}';`);
+    org = (
+      await db.query<{ id: string }>(
+        "select public.bootstrap_organization('Taller de prueba','Ana') id"
+      )
+    ).rows[0]!.id;
+
+    await setSession(page, baseURL!);
+    await page.goto("/dashboard");
+    await expect(
+      page.getByRole("link", { name: /Empieza importando tu catálogo/ })
+    ).toHaveAttribute("href", "/materials/import");
+    await db.exec(readFileSync("e2e/dashboard.sql", "utf8"));
+    expect(
+      (await db.query("select count(*)::int as total from inventory_movements"))
+        .rows
+    ).toEqual([{ total: 5000 }]);
+    const recent = page
+      .getByRole("list", { name: "Últimos movimientos" })
+      .getByRole("listitem");
+    const popular = page
+      .getByRole("list", { name: "Consumo por material" })
+      .getByRole("listitem");
+    const times: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      await page.goto("/dashboard", { waitUntil: "commit" });
+      await recent.nth(9).waitFor({ state: "visible" });
+      times.push(await page.evaluate(() => Math.round(performance.now())));
+    }
+    console.log("Inicio a 360 px con 5000 movimientos (ms)", times);
+    if (process.env.DASHBOARD_PRODUCTION === "1")
+      expect(Math.max(...times)).toBeLessThan(2000);
+    await expect(recent).toHaveCount(10);
+    await expect(
+      recent.first().getByRole("link", { name: /Ver hoja/ })
+    ).toHaveAttribute("href", /^\/sheets\/[a-f0-9-]+$/);
+    await expect(popular).toHaveCount(5);
+    await expect(popular.first()).toContainText("Manguera de gas");
+    await expect(popular.first()).toContainText(/4[.]?500 m/);
+    const pending = page.getByRole("navigation", { name: "Pendientes" });
+    for (const [name, url] of [
+      ["2 Hojas por revisar", "/sheets?tab=review"],
+      ["1 Hojas con error", "/sheets?tab=failed"],
+      ["3 Materiales con stock bajo", "/inventory?low=1"],
+      [
+        "1 Técnicos con saldo negativo",
+        "/inventory?tab=technicians&negative=1",
+      ],
+    ] as const) {
+      await expect(pending.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        url
+      );
+    }
+    await expect(
+      page
+        .getByRole("navigation", { name: "Accesos rápidos" })
+        .getByRole("link")
+    ).toHaveCount(3);
+    await page.screenshot({
+      path: "test-results/dashboard-movil.png",
+    });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBe(360);
+    await pending.getByRole("link", { name: /stock bajo/ }).click();
+    await expect(page.getByText("3 materiales", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Cinta de teflón", exact: true })
+    ).toBeVisible();
+    await page.goto("/inventory?tab=technicians&negative=1");
+    await expect(
+      page.getByText("Carolina Pérez", { exact: true })
+    ).toBeVisible();
+    await expect(page.getByText("Pedro Ruiz")).toHaveCount(0);
+  } finally {
+    await db.exec("rollback");
+    user.id = previous.userId;
+    org = previous.org;
+  }
 });

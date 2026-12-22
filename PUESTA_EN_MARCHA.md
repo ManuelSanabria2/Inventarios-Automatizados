@@ -1,6 +1,6 @@
 # Preparar el MVP al terminar las nueve fases
 
-**Estado al cierre de 7.3 · Pendiente de puesta en marcha.** El proyecto funciona en pruebas locales con servicios simulados. Aún no se ha comprobado la lectura de hojas reales ni el despliegue en las cuentas del cliente. Actualizar esta lista al terminar cada fase y repetirla antes de entregar.
+**Estado al cierre de 8.1 · Pendiente de puesta en marcha.** El proyecto funciona en pruebas locales con servicios simulados. Aún no se ha comprobado la lectura de hojas reales ni el despliegue en las cuentas del cliente. Actualizar esta lista al terminar cada fase y repetirla antes de entregar.
 
 **No hace falta una segunda base de datos en Vercel.** Supabase proporciona PostgreSQL, autenticación y almacenamiento privado. Vercel ejecuta Next.js y las rutas del servidor. La ruta de lectura envía el documento a Gemini. GitHub conserva el código. La lectura por sí sola nunca descuenta inventario.
 
@@ -25,17 +25,19 @@ La revisión se basa en [la especificación](INSTRUCCIONES.md), [la bitácora](P
 
 | Tramo           | Disponible hoy                                                                                            | Antes de entregar                                                                                              |
 | --------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 1 · Datos       | 19 migraciones, 15 tablas de aplicación, RLS, libro de movimientos, funciones de confirmación y anulación | Aplicar también las migraciones futuras. Revisión humana de SQL crítico, permisos y políticas en Supabase real |
+| 1 · Datos       | 21 migraciones, 15 tablas de aplicación, RLS, libro de movimientos, funciones de confirmación y anulación | Aplicar también las migraciones futuras. Revisión humana de SQL crítico, permisos y políticas en Supabase real |
 | 2 · Acceso      | Registro, recuperación, organización, ajustes y sesión                                                    | Verificar correos reales, enlaces y cierre del registro público                                                |
 | 3 · Catálogo    | Materiales, alias e importación de catálogo e ingresos por lotes                                          | Probar con los formatos de la empresa y conciliar duplicados, cantidades y referencias                         |
 | 4 · Inventario  | Técnicos, obras, transferencias, ajustes, saldos e historial                                              | Conciliar conteo inicial y repetir pruebas de concurrencia y rendimiento en el entorno remoto                  |
 | 5 · Hojas       | Cámara, almacenamiento, extracción, reintentos e informe de evaluación                                    | Pruebas en teléfono, lectura real y decisión de viabilidad basada en resultados                                |
 | 6 · Detección   | Resolución de materiales, reglas configurables, 13 alertas y consulta de revisión por hoja                | Validar umbrales con el contratista y completar la métrica de catálogo                                         |
 | 7 · Revisión    | Estados en vivo, recuperación de fallos, revisión, confirmación, saldo y anulación con motivo             | Probar en teléfono con Supabase real y revisar los permisos del libro, la confirmación y la anulación          |
-| 8 · Seguimiento | El inicio muestra el saludo y la empresa                                                                  | Completar panel, reportes y exportaciones a Excel                                                              |
+| 8 · Seguimiento | Inicio con pendientes, consumos de 30 días, movimientos recientes y accesos rápidos                       | Comprobar la carga en red móvil y completar reportes y exportaciones a Excel                                   |
 | 9 · Entrega     | Pruebas unitarias y SQL, verificaciones locales y guía de instalación                                     | Repetir el recorrido móvil en Supabase real, validar permisos, desplegar y obtener aceptación del cliente      |
 
 **Recorrido móvil local.** Ejecutar `npm run test:e2e` con Chrome instalado y los puertos 3348 y 54590 libres. Playwright inicia Next.js, prepara una base temporal con las migraciones y usa datos ficticios. Comprueba inicio de sesión, dos importaciones Excel, asignación, subida, lectura simulada, revisión, confirmación, saldos y recuperación tras fallos. El simulador de Auth y Storage solo escucha en el equipo local. La prueba establece `INVENTORY_TEST_EXTRACTION=playwright` en su propio servidor. Dejar esta variable sin definir en desarrollo normal y en Vercel. No se necesita una clave real para la prueba.
+
+**Panel de inicio.** Aplicar las migraciones [20](supabase/migrations/20261219002000_dashboard.sql) y [21](supabase/migrations/20261219002100_dashboard_performance.sql) después de la 19. Abrir cada tarjeta y comprobar que los conteos coinciden con las listas. Comparar los últimos diez movimientos con el historial. Repetir la medición de carga en el teléfono del contratista conectado a la red habitual. La meta es menos de dos segundos con 5.000 movimientos. Los datos de prueba de Playwright son exclusivos de la base temporal.
 
 **Ensayo con el cliente.** Aplicar la [migración 19](supabase/migrations/20261219001900_sheet_activity.sql) después de las anteriores. En un teléfono con una hoja de prueba autorizada, comprobar que el aviso abre la hoja correcta y que el contador se actualiza aunque esté seleccionada otra pestaña. Cortar la red al reemplazar un archivo. La hoja anterior debe mantenerse hasta que se registre el nuevo archivo. Revisar los ocho resultados de [verify-mvp.sql](scripts/verify-mvp.sql).
 
