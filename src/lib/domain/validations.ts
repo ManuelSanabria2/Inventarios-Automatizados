@@ -74,6 +74,7 @@ export type SheetValidationInput = {
   materialsById: ReadonlyMap<string, ValidationMaterial>;
   balances: ReadonlyMap<string, number>;
   history: ReadonlyMap<string, readonly number[]>;
+  historicalLimits?: ReadonlyMap<string, number | null>;
   rules: readonly MaterialRule[];
   existingSheets: readonly (Identity & {
     technician_id: string;
@@ -92,7 +93,10 @@ const bySeverityAndCode = (
   b: LineFlag | SheetAlert
 ) => compare(a.severity, b.severity) || compare(a.code, b.code);
 
-function historicalLimit(values: readonly number[], settings: OrgSettings) {
+export function historicalLimit(
+  values: readonly number[],
+  settings: OrgSettings
+) {
   const sample = values.filter(positive);
   if (!sample.length || sample.length < settings.outlier_min_samples)
     return null;
@@ -193,7 +197,9 @@ export function validateSheet(input: SheetValidationInput) {
     const group = totals.get(id) ?? {
       count: 0,
       milli: 0,
-      limit: historicalLimit(history.get(id) ?? [], settings),
+      limit: input.historicalLimits
+        ? (input.historicalLimits.get(id) ?? null)
+        : historicalLimit(history.get(id) ?? [], settings),
     };
     group.count++;
     // La columna quantity tiene tres decimales. Evitar que 0,1 + 0,2 supere 0,3.

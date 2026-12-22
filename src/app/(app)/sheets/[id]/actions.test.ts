@@ -1,11 +1,17 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { recommendedSettings } from "@/lib/settings-schema";
+import { confirmReview, saveReview } from "./review/actions";
+import { reviewSignature } from "@/lib/domain/review";
 import { getSheetReview } from "./actions";
 
 const { rpc, requireUser } = vi.hoisted(() => ({
   rpc: vi.fn(),
   requireUser: vi.fn(),
 }));
+vi.mock("@/lib/org-settings", () => ({
+  getOrgSettings: async () => recommendedSettings,
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ requireUser }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ rpc }),
@@ -145,4 +151,101 @@ it("no transmite errores internos", async () => {
   const result = await getSheetReview(id);
   expect(result).toMatchObject({ ok: false, error: { code: "REVIEW_FAILED" } });
   expect(JSON.stringify(result)).not.toContain("Privado");
+});
+
+async function confirmation() {
+  const result = await getSheetReview(id);
+  if (!result.ok) throw new Error(result.error.message);
+  rpc.mockClear();
+  return {
+    id,
+    version: 0,
+    signature: reviewSignature(result.data.validations),
+    acknowledged: true,
+  };
+}
+it("exige reconocer errores aunque el cliente omita la casilla", async () => {
+  const payload = await confirmation();
+  expect(
+    await confirmReview({ ...payload, acknowledged: false })
+  ).toMatchObject({ ok: false, error: expect.stringContaining("Reconoce") });
+  expect(rpc).toHaveBeenCalledOnce();
+});
+it("recalcula con el saldo actual y rechaza el reconocimiento anterior", async () => {
+  const payload = await confirmation();
+  rpc.mockResolvedValueOnce({
+    data: { ...context, materials: [{ ...material, balance: 1 }] },
+  });
+  expect(await confirmReview(payload)).toMatchObject({
+    ok: false,
+    conflict: true,
+  });
+  expect(rpc).toHaveBeenCalledOnce();
+});
+it("solo confirma la versión guardada y el faltante calculado por el servidor", async () => {
+  const payload = await confirmation();
+  expect(await confirmReview({ ...payload, version: 1 })).toMatchObject({
+    ok: false,
+    conflict: true,
+  });
+  expect(await confirmReview({ ...payload, shortages: [] })).toEqual({
+    ok: true,
+  });
+  expect(rpc).toHaveBeenLastCalledWith(
+    "confirm_sheet_review",
+    expect.objectContaining({
+      p_id: id,
+      p_version: 0,
+      p_shortages: [{ material_id: material.id, required: 4, available: 3 }],
+      p_snapshot: expect.objectContaining({
+        acknowledged: true,
+        requiresAcknowledgement: true,
+      }),
+    })
+  );
+});
+it("un borrador nulo no equivale a descartar la hoja", async () => {
+  expect(
+    await saveReview({
+      mode: "save",
+      id,
+      version: 0,
+      request: crypto.randomUUID(),
+      draft: null,
+    })
+  ).toMatchObject({ ok: false });
+  expect(rpc).not.toHaveBeenCalled();
+});
+it("preserva un decimal incompleto como borrador e ignora cantidades inyectadas", async () => {
+  const request = crypto.randomUUID();
+  rpc.mockResolvedValueOnce({ data: 1 });
+  expect(
+    await saveReview({
+      mode: "save",
+      id,
+      version: 0,
+      request,
+      draft: {
+        ...sheet,
+        lines: [
+          {
+            ...line,
+            amount: "1,",
+            removed: false,
+            reviewed: false,
+            quantity: 999,
+          },
+        ],
+      },
+    })
+  ).toEqual({ ok: true, version: 1 });
+  expect(rpc).toHaveBeenCalledWith(
+    "save_sheet_review",
+    expect.objectContaining({
+      p_discard: false,
+      p_draft: expect.objectContaining({
+        lines: [expect.objectContaining({ quantity: null, amount: "1," })],
+      }),
+    })
+  );
 });

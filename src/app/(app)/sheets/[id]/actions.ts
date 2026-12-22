@@ -21,6 +21,7 @@ const reviewSchema = z.object({
   sheet: identity.extend({
     org_id: z.uuid(),
     status: z.string(),
+    review_version: z.int().nonnegative().default(0),
     original_filename: z.string(),
     storage_path: z.string(),
     mime_type: z.string(),
@@ -61,6 +62,8 @@ const reviewSchema = z.object({
       flags: z.array(z.string()),
       status: z.string(),
       user_edited: z.boolean(),
+      reviewed: z.boolean().default(false),
+      draft_quantity: text.default(null),
       updated_at: z.string(),
     })
   ),
@@ -158,6 +161,8 @@ export async function getSheetReview(sheetId: string) {
       installation,
       lines,
       materials: items,
+      settings,
+      rules,
       validations,
     },
   };
