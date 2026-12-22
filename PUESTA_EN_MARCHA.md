@@ -1,6 +1,6 @@
 # Preparar el MVP al terminar las nueve fases
 
-**Estado al cierre de 6.1 · Pendiente de puesta en marcha.** El proyecto funciona en pruebas locales con servicios simulados. Aún no se ha comprobado la lectura de hojas reales ni el despliegue en las cuentas del cliente. Actualizar esta lista al terminar cada fase y repetirla antes de entregar.
+**Estado al cierre de 6.2 · Pendiente de puesta en marcha.** El proyecto funciona en pruebas locales con servicios simulados. Aún no se ha comprobado la lectura de hojas reales ni el despliegue en las cuentas del cliente. Actualizar esta lista al terminar cada fase y repetirla antes de entregar.
 
 **No hace falta una segunda base de datos en Vercel.** Supabase proporciona PostgreSQL, autenticación y almacenamiento privado. Vercel ejecuta Next.js y las rutas del servidor. La ruta de lectura envía el documento a Gemini. GitHub conserva el código. La lectura por sí sola nunca descuenta inventario.
 
@@ -23,17 +23,17 @@ Guarda contraseñas, tokens y claves en un gestor de secretos. Este documento y 
 
 La revisión se basa en [la especificación](INSTRUCCIONES.md), [la bitácora](PROGRESO.md) y el código actual. El repositorio no contiene el plan detallado `PROMPT_CHAIN.md`. La distribución de pendientes entre las fases 6 a 9 es orientativa.
 
-| Tramo           | Disponible hoy                                                                                            | Antes de entregar                                                                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 · Datos       | 14 migraciones, 15 tablas de aplicación, RLS, libro de movimientos, funciones de confirmación y anulación | Aplicar también las migraciones futuras. Revisión humana de SQL crítico, permisos y políticas en Supabase real                            |
-| 2 · Acceso      | Registro, recuperación, organización, ajustes y sesión                                                    | Verificar correos reales, enlaces y cierre del registro público                                                                           |
-| 3 · Catálogo    | Materiales, alias e importación de catálogo e ingresos por lotes                                          | Probar con los formatos de la empresa y conciliar duplicados, cantidades y referencias                                                    |
-| 4 · Inventario  | Técnicos, obras, transferencias, ajustes, saldos e historial                                              | Conciliar conteo inicial y repetir pruebas de concurrencia y rendimiento en el entorno remoto                                             |
-| 5 · Hojas       | Cámara, almacenamiento, extracción, reintentos e informe de evaluación                                    | Pruebas en teléfono, lectura real y decisión de viabilidad basada en resultados                                                           |
-| 6 · Detección   | Resolución por código, nombre, alias y similitud. Revisión por calibre incompatible o empate              | Completar las validaciones de la sección 8.3, reglas dependientes y métrica de catálogo                                                   |
-| 7 · Revisión    | El detalle permite abrir el original y consultar movimientos. Las funciones SQL ya existen                | Edición con borrador, revisión junto al original, resolución de alertas, confirmación explícita, anulación con motivo y gestión de reglas |
-| 8 · Seguimiento | El inicio muestra el saludo y la empresa                                                                  | Completar panel, reportes y exportaciones a Excel                                                                                         |
-| 9 · Entrega     | Pruebas unitarias y SQL, verificaciones locales y guía de instalación                                     | Automatizar en `e2e/` el flujo completo móvil, validar seguridad y recuperación, desplegar y obtener aceptación del cliente               |
+| Tramo           | Disponible hoy                                                                                            | Antes de entregar                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 1 · Datos       | 15 migraciones, 15 tablas de aplicación, RLS, libro de movimientos, funciones de confirmación y anulación | Aplicar también las migraciones futuras. Revisión humana de SQL crítico, permisos y políticas en Supabase real              |
+| 2 · Acceso      | Registro, recuperación, organización, ajustes y sesión                                                    | Verificar correos reales, enlaces y cierre del registro público                                                             |
+| 3 · Catálogo    | Materiales, alias e importación de catálogo e ingresos por lotes                                          | Probar con los formatos de la empresa y conciliar duplicados, cantidades y referencias                                      |
+| 4 · Inventario  | Técnicos, obras, transferencias, ajustes, saldos e historial                                              | Conciliar conteo inicial y repetir pruebas de concurrencia y rendimiento en el entorno remoto                               |
+| 5 · Hojas       | Cámara, almacenamiento, extracción, reintentos e informe de evaluación                                    | Pruebas en teléfono, lectura real y decisión de viabilidad basada en resultados                                             |
+| 6 · Detección   | Resolución de materiales y medidas. Reglas configurables con prueba interactiva desde Más                 | Integrar el motor de reglas en las validaciones de hojas, completar la sección 8.3 y la métrica de catálogo                 |
+| 7 · Revisión    | El detalle permite abrir el original y consultar movimientos. Las funciones SQL ya existen                | Edición con borrador, revisión junto al original, resolución de alertas, confirmación explícita, anulación con motivo       |
+| 8 · Seguimiento | El inicio muestra el saludo y la empresa                                                                  | Completar panel, reportes y exportaciones a Excel                                                                           |
+| 9 · Entrega     | Pruebas unitarias y SQL, verificaciones locales y guía de instalación                                     | Automatizar en `e2e/` el flujo completo móvil, validar seguridad y recuperación, desplegar y obtener aceptación del cliente |
 
 **Completar las claves no sustituye el desarrollo pendiente.** La evidencia local de navegador se obtuvo con un entorno de prueba externo. El directorio `e2e/` aún no contiene una suite reproducible.
 
@@ -105,6 +105,7 @@ Haz la prueba con datos ficticios en el entorno de pruebas antes de importar exi
 
 - [ ] **Cuenta y aislamiento.** Sin sesión, una ruta privada redirige a login. Dos cuentas de prueba no pueden consultar datos, archivos ni ejecutar acciones sobre la otra organización.
 - [ ] **Inventario.** Importar un material con 10 m, asignar 4 m y devolver 1 m. Deben quedar 7 m en principal y 3 m con el técnico. Repetir el envío y comprobar que no duplica el movimiento.
+- [ ] **Reglas.** Abre Más → Reglas de materiales y crea una regla por material. Si aparece una T de P a P debe haber al menos 1 m de manguera de 1/2 pulgada. Prueba solo la T, comprueba que falta 1 m y pulsa Agregar faltante. Debe indicar que la hoja cumple. Prueba también el modo proporcional con 2 unidades a 1,25 m por unidad. Debe pedir 2,5 m.
 - [ ] **Hoja.** Fotografiar una hoja de 2 m. Probar también PDF, HEIC, conexión interrumpida, duplicados y reintento. Revisar texto, coma decimal, confianza y legibilidad. Antes de confirmar deben seguir 7 y 3.
 - [ ] **Tras terminar la revisión.** Corregir un error, reconocer alertas y confirmar una vez. Deben quedar 7 y 1. Repetir la confirmación no debe descontar más. Anular con motivo devuelve 7 y 3. Comprobar historial y exportación.
 - [ ] **Revisión humana obligatoria.** Revisar las funciones del libro, aislamiento por organización, Storage, confirmación, anulación, reglas y validaciones. Verificar además que los permisos directos sobre hojas no permitan simular una confirmación sin movimientos.

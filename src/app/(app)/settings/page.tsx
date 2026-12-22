@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { getOrganization, getOrgSettings } from "@/lib/org-settings";
 import { AppShell } from "@/components/ui";
@@ -12,6 +13,22 @@ export default async function SettingsPage() {
   return (
     <AppShell title="Ajustes">
       <div className="mx-auto max-w-2xl space-y-6">
+        <Link
+          href="/rules"
+          className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-primary"
+        >
+          <span>
+            <span className="block font-semibold text-primary">
+              Reglas de materiales
+            </span>
+            <span className="text-sm text-foreground-muted">
+              Define qué materiales deben aparecer juntos en una hoja.
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-primary">
+            →
+          </span>
+        </Link>
         <SettingsForm
           initial={{
             company: org.name,

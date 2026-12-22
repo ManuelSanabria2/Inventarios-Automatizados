@@ -217,6 +217,7 @@ export type Database = {
         Row: {
           id: string;
           is_active: boolean;
+          message: string | null;
           mode: string;
           name: string;
           org_id: string;
@@ -230,6 +231,7 @@ export type Database = {
         Insert: {
           id?: string;
           is_active?: boolean;
+          message?: string | null;
           mode: string;
           name: string;
           org_id: string;
@@ -242,6 +244,7 @@ export type Database = {
         Update: {
           id?: string;
           is_active?: boolean;
+          message?: string | null;
           mode?: string;
           name?: string;
           org_id?: string;
