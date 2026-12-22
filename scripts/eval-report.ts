@@ -94,7 +94,7 @@ export function report(
     "",
     "Propuesta pendiente de aprobación para hojas reales legibles. Recall y exactitud de cantidad de al menos 90 % cada uno.",
     "",
-    "Coincidencia con catálogo pendiente del algoritmo de la fase 6.",
+    "Identificación de material pendiente de integrar el catálogo local y los códigos de referencia.",
     "",
     "## Diferencias por hoja",
   ];

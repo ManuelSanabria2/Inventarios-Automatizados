@@ -1,9 +1,7 @@
-import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
   measure,
   metrics,
-  normalizeText,
   referenceSchema,
   sumCounts,
 } from "./extraction-metrics";
@@ -83,20 +81,6 @@ it("no inventa porcentajes sin denominador", () => {
     quantity: null,
     description: null,
   });
-});
-it("compara los ejemplos de la prueba SQL de normalización", () => {
-  const sql = readFileSync("supabase/tests/normalize_text.sql", "utf8");
-  const cases = [...sql.matchAll(/\(E?'([^']*)', '([^']*)'\)/g)];
-  expect(cases).toHaveLength(18);
-  for (const [, raw, expected] of cases)
-    expect(
-      normalizeText(
-        raw!
-          .replaceAll("\\t", "\t")
-          .replaceAll("\\n", "\n")
-          .replaceAll("\\r", "\r")
-      )
-    ).toBe(expected);
 });
 it("valida la referencia sin exigir el campo opcional de legibilidad", () => {
   expect(referenceSchema.safeParse({ header: {}, lines: real }).success).toBe(

@@ -89,9 +89,7 @@ async function main() {
         : "Gemini con muestras locales."
   );
   if (values.catalog)
-    console.log(
-      "Métrica de catálogo omitida hasta la fase 6. No se abrió el archivo."
-    );
+    console.log("Métrica de catálogo local pendiente. No se abrió el archivo.");
   if (!names.length) throw Error("No se encontraron hojas.");
   const results: Evaluation[] = [];
   let next = 0;

@@ -7,7 +7,7 @@ with expected(name) as (
 ), required_rpc(name) as (
   values ('bootstrap_organization'),('current_org_id'),('post_stock_in'),('assign_material'),
     ('return_material'),('adjust_stock'),('confirm_sheet'),('void_sheet'),('match_materials'),
-    ('register_uploaded_sheet'),('start_sheet_extraction'),('finish_sheet_extraction')
+    ('register_uploaded_sheet'),('start_sheet_extraction'),('sheet_matching_context'),('finish_sheet_extraction')
 ), checks as (
   select 'Tablas esperadas en public' as control, not exists (
     select from expected e where not exists (

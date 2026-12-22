@@ -48,6 +48,14 @@ const runTask = () => mock.after.mock.calls[0]?.[0]();
 const single = vi.fn();
 const download = vi.fn();
 const save = vi.fn();
+const context = vi.fn();
+const material = {
+  id: crypto.randomUUID(),
+  code: "privado",
+  name: "Manguera",
+  unit: "m",
+  is_active: true,
+};
 const rpc = vi.fn();
 const update = vi.fn();
 const eq = vi.fn();
@@ -60,7 +68,17 @@ beforeEach(() => {
   download.mockResolvedValue({
     data: new Blob([bytes], { type: item.mime_type }),
   });
-  rpc.mockReturnValue({ single, abortSignal: save });
+  context.mockResolvedValue({
+    data: {
+      settings: { match_auto_threshold: 0.85, match_review_threshold: 0.5 },
+      materials: [material],
+      hits: [[]],
+    },
+  });
+  rpc.mockImplementation((name: string) => ({
+    single,
+    abortSignal: name === "sheet_matching_context" ? context : save,
+  }));
   save.mockResolvedValue({ data: true, error: null });
   const query = { eq, abortSignal: fail };
   eq.mockReturnValue(query);
@@ -103,7 +121,26 @@ it("dos solicitudes simultáneas reservan una sola lectura y devuelven 202 y 409
   expect(rpc).toHaveBeenCalledWith("finish_sheet_extraction", {
     p_id: id,
     p_started_at: item.started_at,
-    p_result: result,
+    p_result: {
+      ...result,
+      lines: [
+        {
+          ...result.lines[0],
+          match: expect.objectContaining({
+            materialId: material.id,
+            status: "ok",
+            method: "code",
+            score: 1,
+          }),
+        },
+      ],
+    },
+  });
+  expect(rpc).toHaveBeenCalledWith("sheet_matching_context", {
+    p_id: id,
+    p_started_at: item.started_at,
+    p_texts: ["privado"],
+    p_codes: ["privado"],
   });
   expect(update).not.toHaveBeenCalled();
 });
@@ -162,4 +199,18 @@ it("si falla la persistencia reintenta marcar failed sin registrar el contenido"
   expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(
     "privado"
   );
+});
+
+it("no publica una hoja parcialmente resuelta si falla el catálogo", async () => {
+  context.mockResolvedValue({ data: null, error: { message: "privado" } });
+  await post();
+  await runTask();
+  expect(save).not.toHaveBeenCalled();
+  expect(update).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "failed" })
+  );
+  expect(console.error).toHaveBeenCalledWith({
+    code: "MATCH_FAILED",
+    ms: expect.any(Number),
+  });
 });

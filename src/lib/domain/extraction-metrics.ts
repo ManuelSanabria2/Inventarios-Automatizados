@@ -1,3 +1,4 @@
+import { normalizeText } from "./normalize";
 import { z } from "zod";
 
 const referenceLine = z.object({
@@ -17,22 +18,6 @@ export type Difference = {
   expected?: Line;
   read?: Line;
 };
-
-// Réplica local de normalize_text para el vocabulario del catálogo en español.
-export function normalizeText(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/ø/g, "o")
-    .replace(/æ/g, "ae")
-    .replace(/œ/g, "oe")
-    .replace(/ß/g, "ss")
-    .replace(/[“”″"]/g, " in ")
-    .replace(/\bpulg(?:adas)?\b/g, " in ")
-    .replace(/[^\p{L}\p{N}/.]+/gu, " ")
-    .trim();
-}
 
 function similarity(a: string, b: string) {
   if (!a || !b) return 0;

@@ -13,8 +13,8 @@ declare
     "header":{"date_text":"03/04"},
     "sheet_quality":{"cropped":false},
     "lines":[
-      {"page":1,"row":1,"description":"Mangera","quantity_text":"1,5","quantity":1.5,"unit":"m","confidence":0.86,"legibility":"clear"},
-      {"page":2,"row":1,"description":"Codo","quantity_text":"","quantity":null,"unit":null,"confidence":0.2,"legibility":"partial"}
+      {"page":1,"row":1,"match":{"status":"unmatched","materialId":null,"method":null,"score":0,"flags":[],"candidates":[]},"description":"Mangera","quantity_text":"1,5","quantity":1.5,"unit":"m","confidence":0.86,"legibility":"clear"},
+      {"page":2,"row":1,"match":{"status":"unmatched","materialId":null,"method":null,"score":0,"flags":[],"candidates":[]},"description":"Codo","quantity_text":"","quantity":null,"unit":null,"confidence":0.2,"legibility":"partial"}
     ]}';
 begin
   insert into auth.users(id) values(actor),(other_actor);

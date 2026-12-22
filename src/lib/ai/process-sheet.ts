@@ -9,6 +9,7 @@ import {
 import { getServerEnv } from "@/lib/env";
 import type { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/types/database";
+import { resolveSheetLines } from "./resolve-sheet-lines";
 import { extractSheet, ExtractionError } from "./gemini-client";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -57,6 +58,8 @@ const messages = {
     "No se pudo descargar o verificar el archivo original. Reintenta la lectura.",
   AI_UNAVAILABLE:
     "El servicio de lectura no está disponible. Intenta más tarde.",
+  MATCH_FAILED:
+    "No se pudo consultar el catálogo. Vuelve a intentar la lectura.",
   SAVE_FAILED: "No se pudo guardar la lectura. Vuelve a intentarlo.",
 };
 
@@ -72,12 +75,19 @@ export async function processSheet(
     const file = await downloadOriginal(db, orgId, id, item);
     stage = "AI_UNAVAILABLE";
     const result = await extractSheet(file);
+    stage = "MATCH_FAILED";
+    const lines = await resolveSheetLines(
+      id,
+      result.lines,
+      item.started_at,
+      db
+    );
     stage = "SAVE_FAILED";
     const { error } = await db
       .rpc("finish_sheet_extraction", {
         p_id: id,
         p_started_at: item.started_at,
-        p_result: result,
+        p_result: { ...result, lines },
       })
       .abortSignal(AbortSignal.timeout(10_000));
     // Un resultado false indica que la hoja ya cambió de estado o de intento.

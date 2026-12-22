@@ -1144,6 +1144,15 @@ export type Database = {
           unit: string;
         }[];
       };
+      sheet_matching_context: {
+        Args: {
+          p_codes: string[];
+          p_id: string;
+          p_started_at: string;
+          p_texts: string[];
+        };
+        Returns: Json;
+      };
       start_sheet_extraction: {
         Args: { p_id: string; p_model: string };
         Returns: {

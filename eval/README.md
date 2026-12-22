@@ -42,7 +42,7 @@ Configura `GEMINI_API_KEY` y opcionalmente `GEMINI_MODEL` en `.env.local` o en e
 - `npm run eval -- --live-examples` envía solo los dos PDF ficticios a Gemini.
 - `npm run eval -- --real` exige muestras propias y evita confundir un directorio vacío con una evaluación real.
 - `npm run eval` con muestras propias usa Gemini automáticamente. Se llama a `extractSheet` con los bytes originales, máximo dos hojas en paralelo y cuatro segundos entre inicios. Ante cuota agotada se suspenden las nuevas llamadas. La única reparación posible de formato es interna a cada extracción.
-- `npm run eval -- --real --catalog catalog.xlsx` acepta el parámetro. Se omite la tasa de identificación del material hasta que exista el algoritmo compartido de la fase 6. Aún no se abre el catálogo.
+- `npm run eval -- --real --catalog catalog.xlsx` acepta el parámetro. La aplicación ya resuelve líneas con el catálogo de Supabase. La evaluación local aún no abre el Excel ni calcula la tasa de material correcto. Queda pendiente suministrar candidatos equivalentes a `match_materials` y el código esperado para cada línea.
 
 ## Leer el informe
 
