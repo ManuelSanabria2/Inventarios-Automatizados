@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import {
   buildTemplate,
   mapColumns,
@@ -46,4 +47,14 @@ export function groupProblems(issues: RowError[]) {
     rowNumber,
     message: messages.join(" "),
   }));
+}
+
+// Un cambio de archivo previo a la hidratación no se puede reproducir.
+const subscribe = () => () => {};
+export function useFilePickerReady() {
+  return useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false
+  );
 }

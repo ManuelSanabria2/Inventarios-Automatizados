@@ -46,12 +46,15 @@ export function readWorkbook(
     throw new WorkbookError("INVALID_WORKBOOK", "El archivo está vacío.");
   let book;
   try {
+    const bytes = new Uint8Array(arrayBuffer);
+    const zipped = bytes[0] === 0x50 && bytes[1] === 0x4b;
     book = read(arrayBuffer, {
       type: "array",
       sheets: sheet,
       // En CSV no convertir referencias como 00123 en números o fechas.
       raw: true,
-      codepage: 65001,
+      // Los XLSX llevan la codificación dentro del XML.
+      ...(zipped ? {} : { codepage: 65001 }),
       cellDates: true,
       cellHTML: false,
     });

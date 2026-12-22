@@ -1,5 +1,6 @@
 "use client";
 
+import { useFilePickerReady } from "@/components/domain/import-file";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
@@ -61,6 +62,7 @@ async function inspect(file: File): Promise<FilePreview> {
 }
 
 export function CatalogImport() {
+  const pickerReady = useFilePickerReady();
   const [file, setFile] = useState<FilePreview>();
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
@@ -182,7 +184,7 @@ export function CatalogImport() {
           <input
             type="file"
             accept=".xlsx,.xls,.csv"
-            disabled={reading || saving}
+            disabled={!pickerReady || reading || saving}
             aria-label="Seleccionar archivo"
             className="peer sr-only"
             onChange={(event) => {

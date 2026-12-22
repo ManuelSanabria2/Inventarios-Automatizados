@@ -1,4 +1,5 @@
 "use client";
+import { useFilePickerReady } from "@/components/domain/import-file";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button, Card, Input } from "@/components/ui";
@@ -15,6 +16,7 @@ import { inspectStock, type StockFile } from "./inspect";
 import { StockPreview } from "./preview";
 
 export function StockImport() {
+  const pickerReady = useFilePickerReady();
   const [text, setText] = useState("");
   const [file, setFile] = useState<StockFile>();
   const [reading, setReading] = useState(false);
@@ -178,7 +180,7 @@ export function StockImport() {
             type="file"
             aria-label="Seleccionar archivo"
             accept=".xlsx,.xls,.csv"
-            disabled={reading || saving}
+            disabled={!pickerReady || reading || saving}
             className="peer sr-only"
             onChange={(e) => {
               const input = e.target.files?.[0];
