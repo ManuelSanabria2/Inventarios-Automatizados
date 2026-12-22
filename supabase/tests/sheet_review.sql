@@ -52,10 +52,12 @@ begin
 
   for item in
     select jsonb_build_object('sheet',sheet_id,'lines',jsonb_agg(jsonb_build_object(
-      'line_id',id,'material_id',material_id,'quantity',quantity,'unit',unit)))
+      'line_id',id,'material_id',material_id,'quantity',quantity,'unit',unit) order by line_no))
     from public.sheet_lines where sheet_id in (earlier,cancelled) and status<>'removed' group by sheet_id
   loop
-    perform public.confirm_sheet((item->>'sheet')::uuid,item->'lines',false,'{}');
+    perform public.confirm_sheet((item->>'sheet')::uuid,item->'lines',false,
+      jsonb_build_object('reviewVersion',0,'header',jsonb_build_object('technician_id',tech,'installation_id',null,
+        'sheet_date',(select sheet_date from public.sheets where id=(item->>'sheet')::uuid)),'shortages','[]'::jsonb));
   end loop;
   perform public.void_sheet(cancelled,'Corrección');
   select count(*) into initial_count from public.inventory_movements;

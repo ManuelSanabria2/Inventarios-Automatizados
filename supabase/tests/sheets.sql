@@ -13,6 +13,7 @@ declare
   sh uuid;
   lines jsonb;
   details text;
+  snapshot jsonb;
 begin
   assert exists(select from storage.buckets where id='sheet-files' and public=false);
   insert into auth.users(id) values(actor),(outsider);
@@ -31,8 +32,12 @@ begin
   for k in 1..2 loop
     insert into sheets(org_id,technician_id,installation_id,storage_path,original_filename,mime_type,file_size,file_hash,status)
     values(org,tech,inst,'file'||k,'test','image/jpeg',10,'hash'||k,'ready_for_review') returning id into sh;
-    insert into sheet_lines(org_id,sheet_id,line_no,raw_text) values(org,sh,1,'Hilo'),(org,sh,2,'Hilo');
-    select jsonb_agg(jsonb_build_object('line_id',id,'material_id',mat,'quantity',k+1,'unit','m','learned_text','Hilo'||k))
+    insert into sheet_lines(org_id,sheet_id,line_no,raw_text,material_id,quantity,unit,user_edited,match_method)
+      select org,sh,n,'Hilo'||k,mat,k+1,'m',true,'manual' from generate_series(1,2) n;
+    snapshot:=jsonb_build_object('test',true,'reviewVersion',0,'header',jsonb_build_object(
+      'technician_id',tech,'installation_id',inst,'sheet_date',null),'acknowledgedErrors',true,
+      'shortages',case when k=2 then jsonb_build_array(jsonb_build_object('material_id',mat,'required',6,'available',5)) else '[]'::jsonb end);
+    select jsonb_agg(jsonb_build_object('line_id',id,'material_id',mat,'quantity',k+1,'unit','m','learned_text','hilo'||k) order by line_no)
     into lines from sheet_lines where sheet_id=sh;
     perform set_config('request.jwt.claim.sub',outsider::text,true);
     begin
@@ -48,18 +53,18 @@ begin
     assert not exists(select from inventory_movements where sheet_id=sh);
     if k=2 then
       begin
-        perform confirm_sheet(sh,lines,false,'{}');
+        perform confirm_sheet(sh,lines,false,snapshot);
         assert false;
       exception when raise_exception then
         get stacked diagnostics details=pg_exception_detail;
         assert sqlerrm='INSUFFICIENT_TECHNICIAN_STOCK' and (details::jsonb->0->>'required')::numeric=6;
       end;
       assert not exists(select from inventory_movements where sheet_id=sh);
-      assert not exists(select from sheet_lines where sheet_id=sh and material_id is not null);
-      assert not exists(select from material_aliases where org_id=org and alias='Hilo2');
+      assert not exists(select from sheet_lines where sheet_id=sh and (material_id is distinct from mat or quantity is distinct from k+1 or status<>'unmatched'));
+      assert not exists(select from material_aliases where org_id=org and alias='hilo2');
       assert (select status from sheets where id=sh)='ready_for_review';
     end if;
-    perform confirm_sheet(sh,lines,k=2,'{"test":true}');
+    perform confirm_sheet(sh,lines,k=2,snapshot);
     assert (select status='confirmed' and confirmed_by=actor and confirmed_at is not null
       and validation_snapshot @> '{"test":true}' and (validation_snapshot ? 'EXCEEDS_TECHNICIAN_STOCK')=(k=2)
       from sheets where id=sh);

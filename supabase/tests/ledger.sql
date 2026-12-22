@@ -156,3 +156,56 @@ begin
 end;
 $$;
 select dblink_disconnect('b');
+
+-- Dos sesiones intentan confirmar el mismo borrador. La primera mantiene
+-- abierta la transacción para comprobar que la segunda espera por la hoja.
+create temporary table review_race as
+select gen_random_uuid() as target,gen_random_uuid() as line_id,a,u,t,m from fixture;
+insert into public.sheets(id,org_id,technician_id,storage_path,original_filename,mime_type,file_size,file_hash,status,created_by)
+select target,a,t,'carrera','prueba.jpg','image/jpeg',1,'carrera','ready_for_review',u from review_race;
+insert into public.sheet_lines(id,org_id,sheet_id,line_no,raw_text,material_id,quantity,unit,status)
+select line_id,a,target,1,'Cable',m,1,'m','ok' from review_race;
+create temporary table confirmation_args as
+select target,u,jsonb_build_array(jsonb_build_object('line_id',line_id,'material_id',m,'quantity',1,'unit','m')) as items,
+  jsonb_build_object('reviewVersion',0,'header',jsonb_build_object('technician_id',t,'installation_id',null,'sheet_date',null),
+    'shortages','[]'::jsonb) as snapshot from review_race;
+grant select on confirmation_args to authenticated;
+select dblink_connect('second_review',format('dbname=%L port=%s',current_database(),current_setting('port')));
+select dblink_exec('second_review',format('set request.jwt.claim.sub = %L',u)) from confirmation_args;
+select dblink_exec('second_review','set role authenticated');
+select dblink_exec('second_review','set statement_timeout = 15000');
+create temporary table reviewing as
+select * from dblink('second_review','select pg_backend_pid()') as r(pid int);
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub',u::text,true) from confirmation_args;
+select public.confirm_sheet(target,items,false,snapshot) from confirmation_args;
+reset role;
+select dblink_send_query('second_review',format('select public.confirm_sheet(%L,%L,false,%L)',
+  target,items,snapshot)) from confirmation_args;
+do $$
+begin
+  for attempt in 1..100 loop
+    if exists(select from reviewing where pg_backend_pid()=any(pg_blocking_pids(pid))) then
+      raise notice 'Segunda confirmación en espera del bloqueo de hoja';
+      return;
+    end if;
+    perform pg_sleep(0.05);
+  end loop;
+  raise exception 'No se observó la espera de la segunda confirmación';
+end;
+$$;
+commit;
+
+do $$
+declare org uuid := (select a from fixture);
+begin
+  perform * from dblink_get_result('second_review',false) as r(result jsonb);
+  assert dblink_error_message('second_review') like '%SHEET_ALREADY_CONFIRMED%';
+  assert (select count(*)=1 and sum(quantity)=-1 from public.inventory_movements
+    where org_id=org and sheet_id=(select target from review_race));
+  raise notice 'Confirmación concurrente correcta, un solo consumo';
+end;
+$$;
+select dblink_disconnect('second_review');

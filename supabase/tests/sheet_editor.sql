@@ -16,7 +16,7 @@ declare
   draft jsonb;
 begin
   assert not has_function_privilege('anon','public.save_sheet_review(uuid,integer,uuid,jsonb,boolean)','execute');
-  assert not has_function_privilege('anon','public.confirm_sheet_review(uuid,integer,jsonb,jsonb)','execute');
+  assert not has_function_privilege('anon','public.confirm_sheet(uuid,jsonb,boolean,jsonb)','execute');
   insert into auth.users(id) values(actor),(outsider);
   set local role authenticated;
   perform set_config('request.jwt.claim.sub',outsider::text,true);
@@ -54,8 +54,10 @@ begin
   exception when raise_exception then assert sqlerrm='INVALID_LINES'; end;
   -- El editor mostró un saldo de 1. Al bloquear el material ya es cero.
   begin
-    perform public.confirm_sheet_review(target,1,'{}',jsonb_build_array(
-      jsonb_build_object('material_id',material,'required',1.5,'available',1)));
+    perform public.confirm_sheet(target,jsonb_build_array(jsonb_build_object('line_id',original,'material_id',material,
+      'quantity',1.5,'unit','m','learned_text','manguera')),true,jsonb_build_object('reviewVersion',1,
+      'header',jsonb_build_object('technician_id',tech,'installation_id',null,'sheet_date','2026-12-05'),
+      'acknowledgedErrors',true,'shortages',jsonb_build_array(jsonb_build_object('material_id',material,'required',1.5,'available',1))));
     assert false,'Confirmó con un faltante distinto del reconocido';
   exception when raise_exception then assert sqlerrm='REVIEW_CONFLICT'; end;
   assert not exists(select from public.inventory_movements where sheet_id=target);
@@ -75,9 +77,9 @@ begin
     assert false,'Editó una hoja descartada';
   exception when raise_exception then assert sqlerrm='SHEET_NOT_EDITABLE'; end;
   begin
-    perform public.confirm_sheet_review(target,2,'{}','[]');
+    perform public.confirm_sheet(target,'[]',false,'{}');
     assert false,'Confirmó una hoja descartada';
-  exception when raise_exception then assert sqlerrm='REVIEW_CONFLICT'; end;
+  exception when raise_exception then assert sqlerrm='SHEET_NOT_CONFIRMABLE'; end;
   assert (select status='discarded' from public.sheets where id=target);
 end;
 $$;

@@ -912,6 +912,49 @@ export type Database = {
           },
         ];
       };
+      sheet_consumption_summary: {
+        Row: {
+          balance: number | null;
+          code: string;
+          consumed: number | null;
+          material_id: string;
+          name: string;
+          org_id: string;
+          sheet_id: string | null;
+          unit: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_org_id_material_id_fkey";
+            columns: ["org_id", "material_id"];
+            isOneToOne: false;
+            referencedRelation: "materials";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_org_id_sheet_id_fkey";
+            columns: ["org_id", "sheet_id"];
+            isOneToOne: false;
+            referencedRelation: "sheet_overview";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_org_id_sheet_id_fkey";
+            columns: ["org_id", "sheet_id"];
+            isOneToOne: false;
+            referencedRelation: "sheets";
+            referencedColumns: ["org_id", "id"];
+          },
+        ];
+      };
       sheet_overview: {
         Row: {
           alert_count: number | null;
@@ -1058,15 +1101,6 @@ export type Database = {
           p_lines: Json;
           p_sheet_id: string;
           p_validation_snapshot: Json;
-        };
-        Returns: Json;
-      };
-      confirm_sheet_review: {
-        Args: {
-          p_id: string;
-          p_shortages: Json;
-          p_snapshot: Json;
-          p_version: number;
         };
         Returns: Json;
       };

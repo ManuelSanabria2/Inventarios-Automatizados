@@ -38,8 +38,10 @@ begin
   -- +2 en un material y -2 en otro no se compensan entre sí.
   insert into public.sheets(org_id,technician_id,installation_id,storage_path,original_filename,mime_type,file_size,file_hash,status)
   values(org,tech,inst,'prueba','imagen','image/jpeg',10,'prueba','ready_for_review') returning id into sheet;
-  insert into public.sheet_lines(org_id,sheet_id,line_no,raw_text) values(org,sheet,1,'Tubo') returning id into line;
-  perform public.confirm_sheet(sheet,jsonb_build_array(jsonb_build_object('line_id',line,'material_id',first_mat,'quantity',4,'unit','m')),true,'{}');
+  insert into public.sheet_lines(org_id,sheet_id,line_no,raw_text,material_id,quantity,unit) values(org,sheet,1,'Tubo',first_mat,4,'m') returning id into line;
+  perform public.confirm_sheet(sheet,jsonb_build_array(jsonb_build_object('line_id',line,'material_id',first_mat,'quantity',4,'unit','m')),true,
+    jsonb_build_object('reviewVersion',0,'header',jsonb_build_object('technician_id',tech,'installation_id',inst,'sheet_date',null),
+      'acknowledgedErrors',true,'shortages',jsonb_build_array(jsonb_build_object('material_id',first_mat,'required',4,'available',2))));
   update public.technicians set is_active=false where id=tech;
   update public.installations set status='closed' where id=inst;
   assert (select item_count=2 and has_negative and not is_active from public.technician_overview where id=tech);

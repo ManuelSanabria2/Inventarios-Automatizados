@@ -8,7 +8,7 @@ with expected(name) as (
   values ('bootstrap_organization'),('current_org_id'),('post_stock_in'),('assign_material'),
     ('return_material'),('adjust_stock'),('confirm_sheet'),('void_sheet'),('match_materials'),
     ('register_uploaded_sheet'),('start_sheet_extraction'),('sheet_matching_context'),('finish_sheet_extraction'),('sheet_review_context'),
-    ('review_inputs'),('save_sheet_review'),('confirm_sheet_review')
+    ('review_inputs'),('save_sheet_review')
 ), checks as (
   select 'Tablas esperadas en public' as control, not exists (
     select from expected e where not exists (
@@ -26,6 +26,13 @@ with expected(name) as (
         and has_function_privilege('authenticated',p.oid,'EXECUTE')
         and not has_function_privilege('anon',p.oid,'EXECUTE')
     )
+  )
+  union all
+  select 'Confirmación interna sin acceso de clientes',exists(
+    select from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='inventory_private' and p.proname='confirm_sheet'
+      and not has_function_privilege('authenticated',p.oid,'EXECUTE')
+      and not has_function_privilege('anon',p.oid,'EXECUTE')
   )
   union all
   select 'Libro sin escritura directa de clientes',exists(

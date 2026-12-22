@@ -32,8 +32,10 @@ begin
 
   insert into public.sheets(org_id,technician_id,installation_id,storage_path,original_filename,mime_type,file_size,file_hash,status)
   values(org,tech,inst,'foto','Prueba.jpg','image/jpeg',10,'hash','ready_for_review') returning id into sheet;
-  insert into public.sheet_lines(org_id,sheet_id,line_no,raw_text) values(org,sheet,1,'Tubo') returning id into line;
-  perform public.confirm_sheet(sheet,jsonb_build_array(jsonb_build_object('line_id',line,'material_id',mat,'quantity',7,'unit','m')),true,'{}');
+  insert into public.sheet_lines(org_id,sheet_id,line_no,raw_text,material_id,quantity,unit) values(org,sheet,1,'Tubo',mat,7,'m') returning id into line;
+  perform public.confirm_sheet(sheet,jsonb_build_array(jsonb_build_object('line_id',line,'material_id',mat,'quantity',7,'unit','m')),true,
+    jsonb_build_object('reviewVersion',0,'header',jsonb_build_object('technician_id',tech,'installation_id',inst,'sheet_date',null),
+      'acknowledgedErrors',true,'shortages',jsonb_build_array(jsonb_build_object('material_id',mat,'required',7,'available',5))));
   assert (select balance=-2 from public.transfer_stock(tech));
   assert (select has_negative from public.technician_overview);
   assert (select assigned=6 and returned=1 and consumed=7 from public.installation_activity);
