@@ -27,7 +27,8 @@ import {
   type Material,
 } from "./line-card";
 import { Viewer } from "./viewer";
-import { confirmReview, reviewInputs, saveReview } from "./actions";
+import { confirmSheet } from "../actions";
+import { reviewInputs, saveReview } from "./actions";
 import { useDraft } from "./use-draft";
 
 type Props = {
@@ -97,6 +98,11 @@ export function ReviewEditor({
   const [refresh, setRefresh] = useState<"ok" | "loading" | "failed">("ok");
   const serial = useRef(0);
   const [ack, setAck] = useState(false);
+  const [forceNegative, setForceNegative] = useState(false);
+  function resetAcknowledgement() {
+    setAck(false);
+    setForceNegative(false);
+  }
   const [dialog, setDialog] = useState<"discard" | "confirm" | null>(null);
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState<{
@@ -185,6 +191,9 @@ export function ReviewEditor({
             : !line.material_id || !active.has(line.material_id)))
     );
   const valid = canSubmit(lines, active);
+  const exceeds = result.lineFlags.some(
+    (f) => f.code === "EXCEEDS_TECHNICIAN_STOCK"
+  );
   const saved = status === "saved";
   const disabled =
     !saved ||
@@ -192,9 +201,10 @@ export function ReviewEditor({
     refresh !== "ok" ||
     !valid ||
     !!issue?.conflict ||
-    (result.requiresAcknowledgement && !ack);
+    (result.requiresAcknowledgement && !ack) ||
+    (exceeds && !forceNegative);
   function update(next: Draft) {
-    setAck(false);
+    resetAcknowledgement();
     if (!issue?.conflict) setIssue(null);
     form.change(next);
   }
@@ -209,7 +219,7 @@ export function ReviewEditor({
       });
       if (serial.current !== current) return;
       if (!response.ok) throw new Error();
-      setAck(false);
+      resetAcknowledgement();
       setContext(response);
       setRefresh("ok");
     } catch {
@@ -269,15 +279,19 @@ export function ReviewEditor({
               request: crypto.randomUUID(),
               mode: "discard",
             })
-          : await confirmReview({
-              id: sheet.id,
+          : await confirmSheet(sheet.id, {
               version,
-              acknowledged: ack,
+              acknowledgedErrors: ack,
+              forceNegative,
               signature: reviewSignature(result),
             });
       if (!response.ok) {
+        if ("code" in response && response.code === "SHEET_ALREADY_CONFIRMED") {
+          window.location.replace("/sheets/" + sheet.id + "?already=1");
+          return;
+        }
         setIssue(response);
-        setAck(false);
+        resetAcknowledgement();
       } else {
         window.location.replace("/sheets/" + sheet.id);
         return;
@@ -586,9 +600,24 @@ export function ReviewEditor({
                     type="checkbox"
                     className="size-5 shrink-0 accent-primary"
                     checked={ack}
-                    onChange={(e) => setAck(e.target.checked)}
+                    onChange={(e) => {
+                      setAck(e.target.checked);
+                      if (!e.target.checked) setForceNegative(false);
+                    }}
                   />
                   Entiendo y quiero confirmar de todos modos
+                </label>
+              )}
+              {exceeds && (
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-error">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 accent-error"
+                    checked={forceNegative}
+                    disabled={!ack}
+                    onChange={(e) => setForceNegative(e.target.checked)}
+                  />
+                  Autorizo dejar saldo negativo en la bodega del técnico
                 </label>
               )}
               <Button
@@ -622,12 +651,15 @@ export function ReviewEditor({
               " de la bodega de " +
               tech.full_name +
               "." +
+              (exceeds
+                ? " La bodega del técnico quedará con saldo negativo."
+                : "") +
               (errors
                 ? " Has reconocido " + count(errors, "error", "errores") + "."
                 : "")
         }
         confirmLabel={dialog === "discard" ? "Sí, descartar" : "Sí, confirmar"}
-        variant={dialog === "discard" ? "danger" : "primary"}
+        variant={dialog === "discard" || exceeds ? "danger" : "primary"}
       />
     </main>
   );

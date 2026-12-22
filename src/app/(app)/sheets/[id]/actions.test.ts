@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { recommendedSettings } from "@/lib/settings-schema";
-import { confirmReview, saveReview } from "./review/actions";
+import { saveReview } from "./review/actions";
 import { reviewSignature } from "@/lib/domain/review";
-import { getSheetReview } from "./actions";
+import { confirmSheet, voidSheet, getSheetReview } from "./actions";
 
 const { rpc, requireUser } = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -153,56 +153,130 @@ it("no transmite errores internos", async () => {
   expect(JSON.stringify(result)).not.toContain("Privado");
 });
 
-async function confirmation() {
-  const result = await getSheetReview(id);
-  if (!result.ok) throw new Error(result.error.message);
-  rpc.mockClear();
-  return {
-    id,
-    version: 0,
-    signature: reviewSignature(result.data.validations),
-    acknowledged: true,
-  };
-}
-it("exige reconocer errores aunque el cliente omita la casilla", async () => {
-  const payload = await confirmation();
+const options = { acknowledgedErrors: true, forceNegative: true };
+
+it("exige reconocer errores aunque se solicite forzar el saldo", async () => {
   expect(
-    await confirmReview({ ...payload, acknowledged: false })
-  ).toMatchObject({ ok: false, error: expect.stringContaining("Reconoce") });
+    await confirmSheet(id, { ...options, acknowledgedErrors: false })
+  ).toMatchObject({ ok: false, code: "ACKNOWLEDGEMENT_REQUIRED" });
+  expect(rpc).toHaveBeenCalledOnce();
+});
+it("reconocer los errores no autoriza el saldo negativo", async () => {
+  expect(
+    await confirmSheet(id, { ...options, forceNegative: false })
+  ).toMatchObject({ ok: false, code: "INSUFFICIENT_TECHNICIAN_STOCK" });
   expect(rpc).toHaveBeenCalledOnce();
 });
 it("recalcula con el saldo actual y rechaza el reconocimiento anterior", async () => {
-  const payload = await confirmation();
+  const review = await getSheetReview(id);
+  if (!review.ok) throw new Error(review.error.message);
   rpc.mockResolvedValueOnce({
     data: { ...context, materials: [{ ...material, balance: 1 }] },
   });
-  expect(await confirmReview(payload)).toMatchObject({
-    ok: false,
-    conflict: true,
-  });
-  expect(rpc).toHaveBeenCalledOnce();
+  expect(
+    await confirmSheet(id, {
+      ...options,
+      signature: reviewSignature(review.data.validations),
+    })
+  ).toMatchObject({ ok: false, code: "REVIEW_CONFLICT" });
+  expect(rpc).toHaveBeenCalledTimes(2);
 });
-it("solo confirma la versión guardada y el faltante calculado por el servidor", async () => {
-  const payload = await confirmation();
-  expect(await confirmReview({ ...payload, version: 1 })).toMatchObject({
+it("confirma solo la versión guardada y descarta líneas y alertas enviadas por el navegador", async () => {
+  expect(await confirmSheet(id, { ...options, version: 1 })).toMatchObject({
     ok: false,
     conflict: true,
   });
-  expect(await confirmReview({ ...payload, shortages: [] })).toEqual({
-    ok: true,
+  const forged = {
+    ...options,
+    shortages: [],
+    lines: [{ quantity: 99 }],
+    alerts: [],
+  };
+  expect(await confirmSheet(id, forged)).toEqual({ ok: true });
+  expect(rpc).toHaveBeenLastCalledWith("confirm_sheet", {
+    p_sheet_id: id,
+    p_force_negative: true,
+    p_lines: [
+      { line_id: line.id, material_id: material.id, quantity: 4, unit: "und" },
+    ],
+    p_validation_snapshot: expect.objectContaining({
+      acknowledgedErrors: true,
+      requiresAcknowledgement: true,
+      reviewVersion: 0,
+      shortages: [{ material_id: material.id, required: 4, available: 3 }],
+      alerts: expect.arrayContaining([
+        expect.objectContaining({ code: "EXCEEDS_TECHNICIAN_STOCK" }),
+      ]),
+    }),
   });
+});
+it("aprende solo correcciones manuales distintas a la primera sugerencia y normaliza el texto", async () => {
+  const manual = {
+    ...line,
+    quantity: 1,
+    user_edited: true,
+    match_method: "manual",
+    raw_text: '  CÓDO 1/2"  ',
+    candidates: [{ materialId: crypto.randomUUID() }],
+  };
+  const lines = [
+    manual,
+    {
+      ...manual,
+      id: crypto.randomUUID(),
+      line_no: 2,
+      candidates: [{ materialId: material.id }],
+    },
+    { ...manual, id: crypto.randomUUID(), line_no: 3, match_method: "code" },
+    { ...manual, id: crypto.randomUUID(), line_no: 4, status: "removed" },
+  ];
+  rpc.mockResolvedValueOnce({ data: { ...context, lines } });
+  expect(await confirmSheet(id, options)).toEqual({ ok: true });
   expect(rpc).toHaveBeenLastCalledWith(
-    "confirm_sheet_review",
+    "confirm_sheet",
     expect.objectContaining({
-      p_id: id,
-      p_version: 0,
-      p_shortages: [{ material_id: material.id, required: 4, available: 3 }],
-      p_snapshot: expect.objectContaining({
-        acknowledged: true,
-        requiresAcknowledgement: true,
-      }),
+      p_force_negative: false,
+      p_lines: lines.slice(0, 3).map((l, i) => ({
+        line_id: l.id,
+        material_id: material.id,
+        quantity: 1,
+        unit: "und",
+        ...(i === 0 ? { learned_text: "codo 1/2 in" } : {}),
+      })),
     })
   );
+});
+it.each([
+  ["confirmed", "SHEET_ALREADY_CONFIRMED"],
+  ["voided", "SHEET_NOT_CONFIRMABLE"],
+  ["discarded", "SHEET_NOT_CONFIRMABLE"],
+])("rechaza %s sin escribir", async (status, code) => {
+  rpc.mockResolvedValueOnce({
+    data: { ...context, sheet: { ...sheet, status } },
+  });
+  expect(await confirmSheet(id, options)).toMatchObject({ ok: false, code });
+  expect(rpc).toHaveBeenCalledOnce();
+});
+it.each(["SHEET_ALREADY_CONFIRMED", "INSUFFICIENT_TECHNICIAN_STOCK"])(
+  "traduce %s si cambia durante el bloqueo",
+  async (code) => {
+    rpc
+      .mockResolvedValueOnce({ data: context })
+      .mockResolvedValueOnce({ error: { message: code } });
+    expect(await confirmSheet(id, options)).toMatchObject({ ok: false, code });
+  }
+);
+it("rechaza la anulación sin motivo y recorta los espacios", async () => {
+  expect(await voidSheet(id, "  ")).toMatchObject({
+    ok: false,
+    code: "REASON_REQUIRED",
+  });
+  expect(rpc).not.toHaveBeenCalled();
+  expect(await voidSheet(id, "  Duplicada  ")).toEqual({ ok: true });
+  expect(rpc).toHaveBeenCalledWith("void_sheet", {
+    p_sheet_id: id,
+    p_reason: "Duplicada",
+  });
 });
 it("un borrador nulo no equivale a descartar la hoja", async () => {
   expect(
