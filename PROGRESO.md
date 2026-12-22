@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 5.2 Lectura con Gemini.
+- **Fase actual:** 5.3 Banco de evaluación. Falta medir la calidad real.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -250,3 +250,10 @@ La interfaz mostró los saldos finales y la alerta de −2. La obra registró 6 
 - El cierre comprueba la marca de inicio sin perder microsegundos. Guarda encabezado, calidad, modelo, tiempos y líneas en orden de lectura, preservando página y cantidades literales. Las líneas quedan sin material, en `unmatched`. Un error revierte la escritura completa. No modifica existencias. Los errores se muestran en español y solo se registran su código y tiempo. Si se corta el proceso o falla la base al marcar el error, Hojas permite recuperar la lectura atascada. Las subidas pendientes de 5.1 tienen la acción Iniciar lectura.
 - Pasaron 240 pruebas Vitest, lint, TypeScript, build y 13 archivos SQL sobre PostgreSQL 17 limpio. En Chrome móvil simulado se subió JPEG y PDF, se probó cuota agotada, reintento, recuperación y dos POST simultáneos (202 y 409), con una sola escritura. Se usó el SDK real con transporte simulado y servicios Supabase simulados contra SQL local. La clave sintética, su nombre y el prompt no aparecen en el paquete estático del navegador.
 - Pendiente en entorno real con autorización y credenciales. Probar desde celular, comprobar `sheet_lines` contra el original, comprobar el cierre en caso de error y revisar manualmente la nueva función con privilegios y su aislamiento.
+
+## 5.3 · Banco de evaluación
+
+- [Guía y plantilla](eval/README.md). El comando `npm run eval` funciona sin Supabase. Con muestras reales utiliza directamente el cliente del servidor con dos trabajadores y cuatro segundos entre inicios. Con el directorio vacío ejecuta dos ejemplos PDF ficticios con respuestas predefinidas. La opción `--real` impide sustituir una evaluación real por la demostración.
+- Se ignoran las tres carpetas de información privada. Solo se versionan los ejemplos sintéticos. El informe incluye totales por líneas, subtotal de legibles según criterio humano, errores concretos y fallos del servicio. El emparejamiento se hace por descripción, sin usar cantidades. `--catalog` queda reservado para compartir el algoritmo de fase 6.
+- Pasaron lint, TypeScript y 252 pruebas Vitest, incluidas 12 del evaluador. La demostración encontró 5 de 6 líneas y 4 cantidades correctas entre las 5 encontradas, según los errores inyectados. Se probó también la ruta del SDK con dos peticiones interceptadas localmente, sin credenciales de Supabase.
+- No hay mediciones reales, clave ni hojas disponibles. Antes de decidir la viabilidad hay que reunir al menos 20 muestras autorizadas con transcripción. Se propone aprobar solo si el recall y la exactitud de cantidades alcanzan ambos 90 % en las legibles. El propietario debe confirmar estos umbrales.

@@ -5,7 +5,7 @@ import { extractionSchema, responseSchema } from "./extraction-schema";
 const { generateContent } = vi.hoisted(() => ({ generateContent: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({
-  getServerEnv: () => ({
+  getGeminiEnv: () => ({
     GEMINI_API_KEY: "fixture",
     GEMINI_MODEL: "modelo-test",
   }),

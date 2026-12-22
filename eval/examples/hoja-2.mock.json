@@ -1,0 +1,46 @@
+{
+  "header": {
+    "technician_name": "Luis",
+    "installation_reference": null,
+    "date_text": null,
+    "notes": null
+  },
+  "lines": [
+    {
+      "description": "Manguera azul",
+      "quantity": 15,
+      "unit": "m",
+      "page": 1,
+      "row": 1,
+      "confidence": 0.94,
+      "legibility": "clear",
+      "quantity_text": "15"
+    },
+    {
+      "description": "Tee de cobrex",
+      "quantity": 4,
+      "unit": "und",
+      "page": 1,
+      "row": 2,
+      "confidence": 0.94,
+      "legibility": "clear",
+      "quantity_text": "4"
+    },
+    {
+      "description": "Cinta",
+      "quantity": 1,
+      "unit": "und",
+      "page": 1,
+      "row": 3,
+      "confidence": 0.94,
+      "legibility": "clear",
+      "quantity_text": "1"
+    }
+  ],
+  "sheet_quality": {
+    "blurry": false,
+    "cropped": false,
+    "rotated": false,
+    "comments": null
+  }
+}

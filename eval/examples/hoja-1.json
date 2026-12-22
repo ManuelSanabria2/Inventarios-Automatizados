@@ -1,0 +1,23 @@
+{
+  "header": {
+    "technician_name": "Ana"
+  },
+  "legible": true,
+  "lines": [
+    {
+      "description": "Tubería PVC 1/2\"",
+      "quantity": 2,
+      "unit": "m"
+    },
+    {
+      "description": "Codo 90",
+      "quantity": 3,
+      "unit": "und"
+    },
+    {
+      "description": "Llave de paso",
+      "quantity": 1,
+      "unit": "und"
+    }
+  ]
+}

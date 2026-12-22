@@ -1,6 +1,6 @@
 import "server-only";
 import { GoogleGenAI, type Content } from "@google/genai";
-import { getServerEnv } from "@/lib/env";
+import { getGeminiEnv } from "@/lib/env";
 import {
   extractionSchema,
   responseSchema,
@@ -46,7 +46,7 @@ export async function extractSheet({
   bytes: Uint8Array;
   mimeType: string;
 }): Promise<Extraction> {
-  const { GEMINI_API_KEY, GEMINI_MODEL } = getServerEnv();
+  const { GEMINI_API_KEY, GEMINI_MODEL } = getGeminiEnv();
   const controller = new AbortController();
   // El límite es compartido por la lectura y su posible reparación.
   const timer = setTimeout(() => controller.abort(), 50_000);

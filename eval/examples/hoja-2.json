@@ -1,0 +1,23 @@
+{
+  "header": {
+    "technician_name": "Luis"
+  },
+  "legible": true,
+  "lines": [
+    {
+      "description": "Manguera azul",
+      "quantity": 1.5,
+      "unit": "m"
+    },
+    {
+      "description": "Tee de cobre",
+      "quantity": 4,
+      "unit": "und"
+    },
+    {
+      "description": "Reducción 3/4",
+      "quantity": 2,
+      "unit": "und"
+    }
+  ]
+}

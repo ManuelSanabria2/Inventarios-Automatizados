@@ -9,7 +9,7 @@ const emptyToUndefined = (value: unknown): unknown => {
   return value;
 };
 
-export const serverEnvSchema = publicEnvSchema.extend({
+const geminiEnvSchema = z.object({
   GEMINI_API_KEY: z.preprocess(
     emptyToUndefined,
     z
@@ -28,6 +28,15 @@ export const serverEnvSchema = publicEnvSchema.extend({
       .default("gemini-3.5-flash-lite")
   ),
 });
+
+export const serverEnvSchema = publicEnvSchema.extend(geminiEnvSchema.shape);
+
+// La evaluación local de Gemini no necesita un proyecto de Supabase.
+export function getGeminiEnv() {
+  const result = geminiEnvSchema.safeParse(process.env);
+  if (!result.success) throw formatZodEnvError(result.error, "Gemini");
+  return result.data;
+}
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 

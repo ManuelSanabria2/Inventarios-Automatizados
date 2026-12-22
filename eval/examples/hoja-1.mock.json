@@ -1,0 +1,46 @@
+{
+  "header": {
+    "technician_name": "Ana",
+    "installation_reference": null,
+    "date_text": null,
+    "notes": null
+  },
+  "lines": [
+    {
+      "description": "Tubería PVC 1/2\"",
+      "quantity": 2,
+      "unit": "m",
+      "page": 1,
+      "row": 1,
+      "confidence": 0.94,
+      "legibility": "clear",
+      "quantity_text": "2"
+    },
+    {
+      "description": "Codo 90",
+      "quantity": 3,
+      "unit": "und",
+      "page": 1,
+      "row": 2,
+      "confidence": 0.94,
+      "legibility": "clear",
+      "quantity_text": "3"
+    },
+    {
+      "description": "Llave de paso",
+      "quantity": 1,
+      "unit": "und",
+      "page": 1,
+      "row": 3,
+      "confidence": 0.94,
+      "legibility": "clear",
+      "quantity_text": "1"
+    }
+  ],
+  "sheet_quality": {
+    "blurry": false,
+    "cropped": false,
+    "rotated": false,
+    "comments": null
+  }
+}
