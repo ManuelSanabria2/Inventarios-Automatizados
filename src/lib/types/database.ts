@@ -424,6 +424,7 @@ export type Database = {
         Row: {
           candidates: NonNullable<Json>;
           created_at: string;
+          draft_quantity: string | null;
           flags: string[];
           id: string;
           legibility: string | null;
@@ -438,6 +439,7 @@ export type Database = {
           raw_quantity_text: string;
           raw_text: string;
           raw_unit: string | null;
+          reviewed: boolean;
           sheet_id: string;
           status: string;
           unit: string | null;
@@ -448,6 +450,7 @@ export type Database = {
         Insert: {
           candidates?: NonNullable<Json>;
           created_at?: string;
+          draft_quantity?: string | null;
           flags?: string[];
           id?: string;
           legibility?: string | null;
@@ -462,6 +465,7 @@ export type Database = {
           raw_quantity_text?: string;
           raw_text: string;
           raw_unit?: string | null;
+          reviewed?: boolean;
           sheet_id: string;
           status?: string;
           unit?: string | null;
@@ -471,6 +475,7 @@ export type Database = {
         Update: {
           candidates?: NonNullable<Json>;
           created_at?: string;
+          draft_quantity?: string | null;
           flags?: string[];
           id?: string;
           legibility?: string | null;
@@ -485,6 +490,7 @@ export type Database = {
           raw_quantity_text?: string;
           raw_text?: string;
           raw_unit?: string | null;
+          reviewed?: boolean;
           sheet_id?: string;
           status?: string;
           unit?: string | null;
@@ -537,12 +543,14 @@ export type Database = {
           header_extracted: Json | null;
           id: string;
           installation_id: string | null;
+          last_review_request: string | null;
           mime_type: string;
           notes: string | null;
           org_id: string;
           original_filename: string;
           processing_requested_at: string | null;
           quality_notes: Json | null;
+          review_version: number;
           sheet_date: string | null;
           status: string;
           storage_path: string;
@@ -567,12 +575,14 @@ export type Database = {
           header_extracted?: Json | null;
           id?: string;
           installation_id?: string | null;
+          last_review_request?: string | null;
           mime_type: string;
           notes?: string | null;
           org_id: string;
           original_filename: string;
           processing_requested_at?: string | null;
           quality_notes?: Json | null;
+          review_version?: number;
           sheet_date?: string | null;
           status?: string;
           storage_path: string;
@@ -596,12 +606,14 @@ export type Database = {
           header_extracted?: Json | null;
           id?: string;
           installation_id?: string | null;
+          last_review_request?: string | null;
           mime_type?: string;
           notes?: string | null;
           org_id?: string;
           original_filename?: string;
           processing_requested_at?: string | null;
           quality_notes?: Json | null;
+          review_version?: number;
           sheet_date?: string | null;
           status?: string;
           storage_path?: string;
@@ -1049,6 +1061,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      confirm_sheet_review: {
+        Args: {
+          p_id: string;
+          p_shortages: Json;
+          p_snapshot: Json;
+          p_version: number;
+        };
+        Returns: Json;
+      };
       current_org_id: { Args: Record<PropertyKey, never>; Returns: string };
       finish_sheet_extraction: {
         Args: { p_id: string; p_result: Json; p_started_at: string };
@@ -1121,6 +1142,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      review_inputs: {
+        Args: { p_catalog: boolean; p_header: Json; p_id: string };
+        Returns: Json;
+      };
       save_org_settings: {
         Args: {
           p_auto: number;
@@ -1132,6 +1157,16 @@ export type Database = {
           p_samples: number;
         };
         Returns: undefined;
+      };
+      save_sheet_review: {
+        Args: {
+          p_discard: boolean;
+          p_draft: Json;
+          p_id: string;
+          p_request: string;
+          p_version: number;
+        };
+        Returns: number;
       };
       search_catalog: {
         Args: { p_active?: boolean; p_category?: string; p_search?: string };
