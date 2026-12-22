@@ -41,6 +41,11 @@ begin
     exception when raise_exception then assert sqlerrm='SHEET_NOT_CONFIRMABLE'; end;
     perform set_config('request.jwt.claim.sub',actor::text,true);
     set local role authenticated;
+    begin
+      update sheets set status='confirmed',confirmed_by=actor,confirmed_at=now() where id=sh;
+      assert false, 'La confirmación directa debe fallar';
+    exception when raise_exception then assert sqlerrm='SHEET_LOCKED'; end;
+    assert not exists(select from inventory_movements where sheet_id=sh);
     if k=2 then
       begin
         perform confirm_sheet(sh,lines,false,'{}');
@@ -75,6 +80,10 @@ begin
       perform void_sheet(sh,' ');
       assert false;
     exception when raise_exception then assert sqlerrm='REASON_REQUIRED'; end;
+    begin
+      update sheets set status='voided',voided_by=actor,voided_at=now() where id=sh;
+      assert false, 'La anulación directa debe fallar';
+    exception when raise_exception then assert sqlerrm='SHEET_LOCKED'; end;
     perform void_sheet(sh,'Corrección');
     begin
       perform void_sheet(sh,'Repetición');

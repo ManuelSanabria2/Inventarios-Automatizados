@@ -56,11 +56,12 @@ const units: Record<string, string> = {
   centimetros: "cm",
   in: "in",
   pulg: "in",
+  plg: "in",
   pulgada: "in",
   pulgadas: "in",
 };
 const measure =
-  /(?<![\p{L}\p{N}])([0-9]+(?:\/[0-9]+|\.[0-9]+)?)(?:\s*(milimetros?|centimetros?|metros?|pulgadas?|pulg|in|mm|cm|mts?|m))?(?![\p{L}\p{N}])/gu;
+  /(?<!\p{N})([0-9]+(?:\/[0-9]+|\.[0-9]+)?)(?:\s*(milimetros?|centimetros?|metros?|pulgadas?|pulg|plg|in|mm|cm|mts?|m))?(?![\p{L}\p{N}])/gu;
 
 function canonicalNumber(value: string) {
   const [whole, decimal] = value.split(".");
@@ -76,7 +77,15 @@ export function extractMeasures(text: string): Set<string> {
     .replace(/\bo(?=\d)/g, " ")
     .replace(/(\d)\s*\/\s*(?=\d)/g, "$1/");
   const result = new Set<string>();
-  for (const [, number, unit] of clean.matchAll(measure)) {
+  for (const match of clean.matchAll(measure)) {
+    const [, number, unit] = match;
+    // PVC20mm y T1/2 contienen calibres. ABC123 puede ser solo un código.
+    if (
+      !unit &&
+      !number!.includes("/") &&
+      /\p{L}/u.test(clean[match.index - 1] ?? "")
+    )
+      continue;
     const suffix = unit ? (units[unit] ?? "") : "";
     // En el catálogo de plomería, 1/2 y 1/2 pulgadas son el mismo calibre.
     const fraction = number!.includes("/");

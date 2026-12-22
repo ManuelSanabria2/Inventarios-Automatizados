@@ -23,6 +23,8 @@ beforeAll(async () => {
     create table storage.buckets(id text primary key,name text,public boolean);
     create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);
     alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated;
+    grant select, insert, update, delete on storage.objects to authenticated;
     create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
   `);
   const folder = "supabase/migrations/";
@@ -58,6 +60,15 @@ it("compara la función SQL migrada y TypeScript sobre la misma tabla de referen
   }
 });
 
-it("guarda las resoluciones de forma atómica y aislada por organización", async () => {
-  await db.exec(readFileSync("supabase/tests/sheet_matching.sql", "utf8"));
+// ledger.sql necesita psql, dblink y dos sesiones de PostgreSQL reales.
+const sqlTests = readdirSync("supabase/tests").filter(
+  (name) => name.endsWith(".sql") && name !== "ledger.sql"
+);
+it.each(sqlTests)("comprueba %s en PostgreSQL", async (name) => {
+  try {
+    await db.exec(readFileSync("supabase/tests/" + name, "utf8"));
+  } catch (error) {
+    await db.exec("rollback");
+    throw error;
+  }
 });

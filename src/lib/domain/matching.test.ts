@@ -58,6 +58,11 @@ describe("medidas", () => {
     ["20 milímetros", ["20mm"]],
     ["tubo 20mmx50m", ["20mm", "50m"]],
     ["codo 90°", ["90"]],
+    ["PVC20mm", ["20mm"]],
+    ["T1/2", ["1/2"]],
+    ["Manguera3 / 8", ["3/8"]],
+    ["Tubo25 mm x 1/2", ["1/2", "25mm"]],
+    ["1/2plg", ["1/2"]],
     ["ABC123", []],
     ["sin calibre", []],
   ] as const)("extrae %s en orden y sin repetir", (raw, expected) => {
@@ -171,6 +176,26 @@ describe("resolución", () => {
       });
       expect(result.candidates[0]?.score).toBe(0.6);
     }
+  });
+  it.each([
+    ["PVC20mm", "PVC25mm"],
+    ["T1/8", "T3/8"],
+    ["Reducción20mm x 1/2", "Reducción25mm x 1/2"],
+  ])("no automatiza un alias con calibre pegado al nombre %s", (raw, name) => {
+    const candidate = hit({
+      name,
+      material_id: "otro",
+      code: "OTRO",
+      matched_on: "alias",
+      exact_alias: true,
+      score: 1,
+    });
+    expect(resolve(raw, [candidate])).toMatchObject({
+      materialId: null,
+      flags: ["DIMENSION_MISMATCH"],
+      status: "needs_review",
+      score: 0.6,
+    });
   });
   it("un código exacto no evita revisar una dimensión incompatible", () => {
     expect(resolve("MAN-012 Manguera 3/4", [])).toMatchObject({

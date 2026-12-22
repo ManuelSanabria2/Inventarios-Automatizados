@@ -37,7 +37,6 @@ export type RuleViolation = {
 };
 
 const scale = 1000;
-const epsilon = 0.0005;
 const milli = (quantity: number) => Math.round(quantity * scale);
 
 function add(totals: Map<string, number>, key: string, amount: number) {
@@ -76,14 +75,13 @@ export function evaluateRules(
       : categories.get(rule.trigger_category ?? "");
     if (!trigger) continue;
 
-    // Redondear el producto una sola vez, después de sumar el disparador.
-    const required =
-      rule.mode === "min_fixed"
-        ? milli(rule.value)
-        : Math.round((trigger * milli(rule.value)) / scale);
+    // Comparar en millonésimas antes de redondear. Media milésima aún se tolera.
+    const requiredExact =
+      (rule.mode === "min_fixed" ? scale : trigger) * milli(rule.value);
     const present = materials.get(rule.required_material_id) ?? 0;
+    if (requiredExact - present * scale <= scale / 2) continue;
+    const required = Math.round(requiredExact / scale);
     const missingQuantity = (required - present) / scale;
-    if (missingQuantity <= epsilon) continue;
 
     const item = materialsById.get(rule.required_material_id);
     const name = item?.name ?? "el material requerido";

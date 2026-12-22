@@ -180,6 +180,17 @@ it("tolera una diferencia de 0,0004", () =>
   expect(run([line(tee), line(hose, 2.9996)])).toEqual([]));
 it("informa una diferencia superior a la tolerancia", () =>
   expect(run([line(tee), line(hose, 2.9994)])[0]?.missingQuantity).toBe(0.001));
+it.each([0.001, 2.001])(
+  "tolera exactamente media milésima al exigir la mitad de %s",
+  (quantity) => {
+    expect(
+      run([line(tee, quantity), line(hose, Math.floor(quantity / 2))], {
+        ...per,
+        value: 0.5,
+      })
+    ).toEqual([]);
+  }
+);
 it("una cantidad proporcional inferior a media milésima no genera avisos", () =>
   expect(run([line(tee, 0.001)], { ...per, value: 0.499 })).toEqual([]));
 it("convierte la coma al validar y conserva la regla guardada", () => {
