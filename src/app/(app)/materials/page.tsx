@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { InventoryActions } from "@/components/domain/inventory-actions";
+import { readPage } from "@/lib/read-pages";
+import { Pagination } from "@/components/domain/pagination";
 import Form from "next/form";
 import {
   AppShell,
@@ -38,18 +41,15 @@ export default async function MaterialsPage({
       .range(start, start + pageSize - 1),
     db.rpc("material_categories"),
   ]);
-  if (result.error || options.error)
-    throw new Error("No se pudo consultar el catálogo.");
+  if (options.error) throw new Error("No se pudo consultar el catálogo.");
   const categories = options.data;
-  const total = result.count ?? 0;
+
   const status =
     args.p_active === undefined ? "" : args.p_active ? "active" : "inactive";
   const filters = { q: args.p_search, category: args.p_category, status };
+  const { data, total, href } = readPage(result, page, "/materials", filters);
   const filtered = Object.values(filters).some(Boolean);
-  const href = (number: number) => ({
-    pathname: "/materials",
-    query: { ...filters, page: number },
-  });
+
   return (
     <AppShell
       title="Materiales"
@@ -60,21 +60,8 @@ export default async function MaterialsPage({
         </Link>
       }
     >
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link href="/inventory" className={link + " text-sm"}>
-            Bodega principal
-          </Link>
-          <Link href="/inventory/assign" className={link + " text-sm"}>
-            Asignar material
-          </Link>
-          <Link href="/inventory/return" className={link + " text-sm"}>
-            Recibir devolución
-          </Link>
-          <Link href="/inventory/import" className={link + " text-sm"}>
-            Importar ingresos
-          </Link>
-        </div>
+      <div className="space-y-3 sm:space-y-4">
+        <InventoryActions page="catalog" />
         <Card className="p-4">
           <Form
             action="/materials"
@@ -126,7 +113,7 @@ export default async function MaterialsPage({
           <MaterialEditor categories={categories} />
         </div>
         <ResponsiveList<CatalogItem>
-          items={result.data}
+          items={data}
           getKey={(item) => item.id}
           emptyTitle={
             filtered || page > 1 ? "Sin resultados" : "Crea tu primer material"
@@ -150,7 +137,7 @@ export default async function MaterialsPage({
               primary: true,
               cell: (item) => (
                 <Link
-                  className={link + " wrap-anywhere"}
+                  className="inline-flex min-h-11 items-center text-base font-medium text-foreground wrap-anywhere hover:text-primary hover:underline"
                   href={"/materials/" + item.id}
                 >
                   {item.name}
@@ -191,30 +178,7 @@ export default async function MaterialsPage({
             },
           ]}
         />
-        {(page > 1 || total > pageSize) && (
-          <nav
-            aria-label="Páginas del catálogo"
-            className="flex justify-between items-center text-sm"
-          >
-            {page > 1 ? (
-              <Link className={link} href={href(page - 1)}>
-                Anterior
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span>
-              Página {page} de {Math.max(1, Math.ceil(total / pageSize))}
-            </span>
-            {start + pageSize < total ? (
-              <Link className={link} href={href(page + 1)}>
-                Siguiente
-              </Link>
-            ) : (
-              <span />
-            )}
-          </nav>
-        )}
+        <Pagination page={page} total={total} href={href} />
       </div>
     </AppShell>
   );

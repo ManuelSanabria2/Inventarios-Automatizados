@@ -216,8 +216,8 @@ export function RuleEditor({ materials, existing, onClose }: Props) {
                     className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg"
                     role="status"
                   >
-                    <strong>⚠ Categorías distintas.</strong> Verifica que{" "}
-                    {source.category || "Sin categoría"} y{" "}
+                    <Badge variant="warning">Categorías distintas</Badge>{" "}
+                    Verifica que {source.category || "Sin categoría"} y{" "}
                     {target.category || "Sin categoría"} deban ir juntas.
                   </p>
                 )}

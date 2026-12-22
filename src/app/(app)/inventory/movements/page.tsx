@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { readPage } from "@/lib/read-pages";
+import { Pagination } from "@/components/domain/pagination";
 import { AppShell, Card, EmptyState } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -90,7 +92,7 @@ export default async function Movements({
   if (type) query.eq("movement_type", type);
   if (from) query.gte("local_date", from);
   if (to) query.lte("local_date", to);
-  const [{ data, error, count }, materials, people, works] = await Promise.all([
+  const [result, materials, people, works] = await Promise.all([
     query
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
@@ -99,7 +101,12 @@ export default async function Movements({
     getTechnicians(),
     getInstallations(),
   ]);
-  if (error) throw new Error("No se pudo cargar el historial.");
+  const { data, total, href } = readPage(
+    result,
+    page,
+    "/inventory/movements",
+    filters
+  );
   const choices = {
     material: materials,
     technician: people.map((t) => ({
@@ -112,11 +119,7 @@ export default async function Movements({
       label: i.code + " · " + i.name,
     })),
   };
-  const href = (n: number) => ({
-    pathname: "/inventory/movements",
-    query: { ...filters, page: n },
-  });
-  const total = count ?? 0;
+
   return (
     <AppShell
       title="Movimientos"
@@ -155,28 +158,7 @@ export default async function Movements({
             ))}
           </div>
         )}
-        <nav
-          className="flex items-center justify-between"
-          aria-label="Páginas de movimientos"
-        >
-          {page > 1 ? (
-            <Link className={link} href={href(page - 1)}>
-              Anterior
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-sm">
-            Página {page} de {Math.max(1, Math.ceil(total / pageSize))}
-          </span>
-          {start + pageSize < total ? (
-            <Link className={link} href={href(page + 1)}>
-              Siguiente
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
+        <Pagination page={page} total={total} href={href} />
       </div>
     </AppShell>
   );

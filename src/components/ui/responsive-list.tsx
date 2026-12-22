@@ -88,14 +88,14 @@ export function ResponsiveList<T>({
         {items.map((item, index) => {
           const key = getKey(item, index);
           const cardBody = (
-            <div className="space-y-2.5 p-4">
+            <div className="space-y-2 px-4 py-3">
               {primaryColumn ? (
                 <div className="text-base font-semibold text-foreground break-words">
                   {primaryColumn.cell(item)}
                 </div>
               ) : null}
               {secondaryColumns.length > 0 ? (
-                <dl className="grid grid-cols-1 gap-1.5 border-t border-border-subtle pt-2.5">
+                <dl className="grid grid-cols-1 gap-1 border-t border-border-subtle pt-2">
                   {secondaryColumns.map((col) => (
                     <div
                       key={col.id}
@@ -104,7 +104,7 @@ export function ResponsiveList<T>({
                       <dt className="shrink-0 text-foreground-muted">
                         {col.header}
                       </dt>
-                      <dd className="min-w-0 text-right font-medium text-foreground break-words">
+                      <dd className="min-w-0 text-right font-medium tabular-nums text-foreground wrap-anywhere">
                         {col.cell(item)}
                       </dd>
                     </div>
@@ -137,7 +137,7 @@ export function ResponsiveList<T>({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-border-subtle bg-surface-muted/70 text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+              <tr className="border-b border-border-subtle bg-surface-muted/70 text-sm font-medium text-foreground-muted">
                 {columns.map((col) => (
                   <th
                     key={col.id}
@@ -168,7 +168,7 @@ export function ResponsiveList<T>({
                       <td
                         key={col.id}
                         className={cn(
-                          "px-4 py-3.5 text-foreground",
+                          "px-4 py-2.5 text-foreground",
                           col.align === "right" && "text-right tabular-nums"
                         )}
                       >

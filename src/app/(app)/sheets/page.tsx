@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { readPage } from "@/lib/read-pages";
+import { Pagination } from "@/components/domain/pagination";
 import { AppShell, Badge, Card, EmptyState } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -40,11 +42,13 @@ export default async function Sheets({
     .select("*", { count: "exact" })
     .eq("org_id", orgId);
   if (tab.states.length) request.in("status", tab.states);
-  const { data, error, count } = await request
+  const result = await request
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(start, start + pageSize - 1);
-  if (error) throw new Error("No se pudieron consultar las hojas.");
+  const { data, total, href } = readPage(result, page, "/sheets", {
+    tab: tab.id,
+  });
   const previews = new Map<string, string>();
   if (data.length) {
     const paths = data.map((sheet) => thumbnailPath(orgId, sheet.id));
@@ -53,11 +57,7 @@ export default async function Sheets({
       if (entry.path && entry.signedUrl)
         previews.set(entry.path, entry.signedUrl);
   }
-  const href = (n: number) => ({
-    pathname: "/sheets",
-    query: { tab: tab.id, page: n },
-  });
-  const total = count ?? 0;
+
   return (
     <AppShell
       title="Hojas"
@@ -121,7 +121,7 @@ export default async function Sheets({
                 row.created_at
               );
               const state = stuck
-                ? "⚠ Atascada"
+                ? "Atascada"
                 : statusLabel(row.status, row.processing_requested_at);
               return (
                 <Card
@@ -218,27 +218,7 @@ export default async function Sheets({
             })}
           </div>
         )}
-        {total > pageSize && (
-          <nav className="flex justify-between items-center">
-            {page > 1 ? (
-              <Link href={href(page - 1)} className={link}>
-                Anterior
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="text-sm">
-              Página {page} de {Math.ceil(total / pageSize)}
-            </span>
-            {start + pageSize < total ? (
-              <Link href={href(page + 1)} className={link}>
-                Siguiente
-              </Link>
-            ) : (
-              <span />
-            )}
-          </nav>
-        )}
+        <Pagination page={page} total={total} href={href} />
       </div>
     </AppShell>
   );

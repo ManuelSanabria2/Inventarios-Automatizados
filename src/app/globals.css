@@ -39,9 +39,10 @@
     --border: #334155;
     --border-subtle: #1e293b;
 
-    --primary: #2563eb;
-    --primary-hover: #3b82f6;
-    --primary-foreground: #ffffff;
+    color-scheme: dark;
+    --primary: #93c5fd;
+    --primary-hover: #bfdbfe;
+    --primary-foreground: #0f172a;
 
     --success: #4ade80;
     --success-bg: #052e16;
@@ -94,6 +95,12 @@
 
 html {
   font-size: 16px;
+  scroll-padding-block: 5rem;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 body {

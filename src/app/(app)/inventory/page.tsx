@@ -1,5 +1,9 @@
 import Form from "next/form";
+import { SearchIcon } from "@/components/ui/icons";
 import Link from "next/link";
+import { InventoryActions } from "@/components/domain/inventory-actions";
+import { readPage } from "@/lib/read-pages";
+import { Pagination } from "@/components/domain/pagination";
 import {
   AppShell,
   Badge,
@@ -24,13 +28,6 @@ import { lowStock } from "@/lib/domain/inventory";
 
 const link =
   "inline-flex items-center justify-center min-h-11 text-primary font-semibold text-sm";
-const actions = [
-  ["Asignar material", "/inventory/assign"],
-  ["Recibir devolución", "/inventory/return"],
-  ["Movimientos", "/inventory/movements"],
-  ["Ajustar inventario", "/inventory/adjust"],
-] as const;
-
 export default async function Inventory({
   searchParams,
 }: {
@@ -44,11 +41,11 @@ export default async function Inventory({
       title="Inventario"
       actions={
         <Link href="/materials" className={link}>
-          Catálogo de materiales
+          Ver catálogo
         </Link>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-3 sm:space-y-4">
         <nav
           aria-label="Bodegas"
           className="grid grid-cols-2 rounded-xl border border-border-subtle bg-surface-muted p-1 sm:max-w-md"
@@ -72,23 +69,7 @@ export default async function Inventory({
             );
           })}
         </nav>
-        <nav
-          aria-label="Operaciones"
-          className="grid grid-cols-2 gap-2 lg:grid-cols-4"
-        >
-          {actions.map(([label, href]) => (
-            <Link
-              key={href}
-              className={
-                link +
-                " rounded-lg border border-border bg-surface px-2 text-center hover:bg-surface-muted"
-              }
-              href={href}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <InventoryActions page="inventory" />
         {technicians ? <TechnicianList /> : <MainWarehouse params={params} />}
       </div>
     </AppShell>
@@ -154,31 +135,25 @@ async function MainWarehouse({ params }: { params: SearchParams }) {
   const { page, args } = buildMaterialFilter(params);
   const start = (page - 1) * pageSize;
   const db = await createClient();
-  const { data, count, error } = await db
+  const result = await db
     .rpc("search_catalog", { p_search: args.p_search }, { count: "exact" })
     .order("code")
     .range(start, start + pageSize - 1);
-  if (error) throw new Error("No se pudo consultar la bodega principal.");
-  const href = (n: number) => ({
-    pathname: "/inventory",
-    query: { q: args.p_search, page: n },
+  const { data, total, href } = readPage(result, page, "/inventory", {
+    q: args.p_search,
   });
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold">{count ?? 0} materiales</h2>
-        <Link className={link} href="/inventory/import">
-          Importar ingresos
-        </Link>
-      </div>
       <Form
         key={args.p_search}
         action="/inventory"
         className="flex items-end gap-3"
       >
         <Input
-          label="Código o nombre"
+          aria-label="Buscar por código o nombre"
+          placeholder="Código o nombre"
+          leadingIcon={<SearchIcon />}
           type="search"
           name="q"
           defaultValue={args.p_search}
@@ -186,14 +161,29 @@ async function MainWarehouse({ params }: { params: SearchParams }) {
         />
         <Button type="submit">Buscar</Button>
       </Form>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-medium text-foreground-muted">
+          {total === 1 ? "1 material" : total + " materiales"}
+        </h2>
+        <Link className={link} href="/inventory/import">
+          Importar ingresos
+        </Link>
+      </div>
       <ResponsiveList<CatalogItem>
         items={data}
         getKey={(v) => v.id}
-        emptyTitle="Sin materiales"
-        emptyDescription="Revisa la búsqueda o agrega materiales al catálogo."
+        emptyTitle={args.p_search ? "No hay coincidencias" : "Sin materiales"}
+        emptyDescription={
+          args.p_search
+            ? "Prueba con otro código o nombre."
+            : "Agrega materiales al catálogo para ver sus saldos."
+        }
         emptyAction={
-          <Link className={link} href="/materials">
-            Ver catálogo
+          <Link
+            className={link}
+            href={args.p_search ? "/inventory" : "/materials"}
+          >
+            {args.p_search ? "Limpiar búsqueda" : "Ver catálogo"}
           </Link>
         }
         columns={[
@@ -202,19 +192,30 @@ async function MainWarehouse({ params }: { params: SearchParams }) {
             primary: true,
             header: "Material",
             cell: (m) => (
-              <Link href={"/materials/" + m.id} className={link}>
+              <Link
+                href={"/materials/" + m.id}
+                className="inline-flex min-h-11 items-center text-base font-medium text-foreground wrap-anywhere hover:text-primary hover:underline"
+              >
                 {m.name}
               </Link>
             ),
           },
-          { id: "code", header: "Código", cell: (m) => m.code },
+          {
+            id: "code",
+            header: "Código",
+            cell: (m) => (
+              <span className="font-mono text-sm text-foreground-muted">
+                {m.code}
+              </span>
+            ),
+          },
           {
             id: "balance",
             header: "Saldo",
             align: "right",
             cell: (m) => (
               <div className="space-y-1">
-                <strong>
+                <strong className="text-base font-semibold tabular-nums">
                   {formatQuantity(m.main_balance)} {m.unit}
                 </strong>
                 {lowStock(m.main_balance, m.min_stock) && (
@@ -230,23 +231,7 @@ async function MainWarehouse({ params }: { params: SearchParams }) {
           },
         ]}
       />
-      <nav className="flex justify-between">
-        {page > 1 ? (
-          <Link className={link} href={href(page - 1)}>
-            Anterior
-          </Link>
-        ) : (
-          <span />
-        )}
-        <span className="self-center text-sm text-foreground-muted">
-          Página {page} de {Math.max(1, Math.ceil((count ?? 0) / pageSize))}
-        </span>
-        {start + pageSize < (count ?? 0) && (
-          <Link className={link} href={href(page + 1)}>
-            Siguiente
-          </Link>
-        )}
-      </nav>
+      <Pagination page={page} total={total} href={href} />
     </>
   );
 }

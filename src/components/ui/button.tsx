@@ -23,7 +23,7 @@ const variantClasses: Record<ButtonVariant, string> = {
     "border border-border bg-surface text-foreground hover:bg-surface-muted focus-visible:ring-primary/40",
   ghost:
     "bg-transparent text-foreground hover:bg-surface-muted focus-visible:ring-border",
-  danger: "bg-error text-white hover:opacity-90 focus-visible:ring-error/50",
+  danger: "bg-error text-surface hover:opacity-90 focus-visible:ring-error/50",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

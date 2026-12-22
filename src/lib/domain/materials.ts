@@ -89,6 +89,9 @@ export function buildMaterialFilter(params: SearchParams) {
     },
   };
 }
+const quantityFormatter = new Intl.NumberFormat("es-CO", {
+  maximumFractionDigits: 3,
+});
 export function formatQuantity(qty: number) {
-  return Number(qty).toLocaleString("es-CO", { maximumFractionDigits: 3 });
+  return quantityFormatter.format(qty);
 }
