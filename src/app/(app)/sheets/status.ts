@@ -23,3 +23,20 @@ export function statusLabel(status: string, requested: string | null) {
     ? "En cola"
     : (states[status] ?? "Sin estado");
 }
+
+export const noItems =
+  "No se encontraron ítems; revisa la foto o agrégalos a mano";
+export const illegible =
+  "La imagen es ilegible. Sube una foto más clara o corrige los ítems a mano.";
+export function qualityHint(notes: unknown) {
+  if (!notes || typeof notes !== "object") return "";
+  const issues = [];
+  if ("blurry" in notes && notes.blurry === true) issues.push("borrosa");
+  if ("cropped" in notes && notes.cropped === true) issues.push("recortada");
+  if ("rotated" in notes && notes.rotated === true) issues.push("rotada");
+  return issues.length
+    ? "La foto parece " +
+        new Intl.ListFormat("es").format(issues) +
+        ". Revisa con más cuidado o vuelve a subirla."
+    : "";
+}

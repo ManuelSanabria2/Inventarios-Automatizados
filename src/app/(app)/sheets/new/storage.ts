@@ -1,6 +1,12 @@
 import { createClient } from "@/lib/supabase/client";
 import { getPublicEnv } from "@/lib/env.public";
-import { bucket, UploadError } from "@/lib/domain/sheet-files";
+import type { Prepared } from "./prepare";
+import {
+  bucket,
+  UploadError,
+  sheetPath,
+  thumbnailPath,
+} from "@/lib/domain/sheet-files";
 
 export async function uploadObject(
   path: string,
@@ -73,4 +79,19 @@ export async function uploadObject(
           );
     request.send(body);
   });
+}
+
+export async function uploadPrepared(
+  orgId: string,
+  id: string,
+  data: Prepared,
+  progress: (percent: number) => void
+) {
+  await uploadObject(sheetPath(orgId, id, data.mime), data.body, (p) =>
+    progress(Math.round(p * 0.9))
+  );
+  if (data.thumbnail)
+    await uploadObject(thumbnailPath(orgId, id), data.thumbnail, (p) =>
+      progress(90 + Math.round(p * 0.06))
+    );
 }

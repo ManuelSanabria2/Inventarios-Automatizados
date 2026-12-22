@@ -16,6 +16,7 @@ export function useDraft(id: string, initial: Draft, initialVersion: number) {
     latest: initial,
     saved: initial,
     busy: false,
+    conflict: false,
     attempt: null as null | { draft: Draft; request: string; version: number },
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
   });
@@ -23,7 +24,7 @@ export function useDraft(id: string, initial: Draft, initialVersion: number) {
     async function flush() {
       const q = queue.current;
       clearTimeout(q.timer);
-      if (q.busy || q.saved === q.latest) return;
+      if (q.busy || q.conflict || q.saved === q.latest) return;
       q.busy = true;
       setStatus("saving");
       try {
@@ -37,6 +38,8 @@ export function useDraft(id: string, initial: Draft, initialVersion: number) {
           q.attempt = attempt;
           const result = await saveReview({ id, mode: "save", ...attempt });
           if (!result.ok) {
+            // Volver a enviar una versión rechazada al ocultar la pestaña nunca la puede guardar.
+            q.conflict = result.conflict;
             if (!result.uncertain) q.attempt = null;
             if (
               !result.conflict &&

@@ -1,5 +1,5 @@
 import { beforeEach, it, expect, vi } from "vitest";
-import { registerSheet } from "./actions";
+import { registerSheet, registerReplacement } from "./actions";
 const { requireUser, info, from, rpc } = vi.hoisted(() => ({
   requireUser: vi.fn(),
   info: vi.fn(),
@@ -79,4 +79,34 @@ it("informa el duplicado detectado al registrar", async () => {
     ok: true,
     data: { id: orgId, duplicate: true },
   });
+});
+
+it("el reemplazo toma el encabezado de la base y comprueba el nuevo objeto", async () => {
+  const previous = crypto.randomUUID();
+  expect(
+    (await registerReplacement({ ...input, previous, version: 3 })).ok
+  ).toBe(true);
+  expect(rpc).toHaveBeenCalledWith("replace_uploaded_sheet", {
+    p_previous: previous,
+    p_version: 3,
+    p_id: id,
+    p_filename: input.filename,
+    p_size: 4000,
+    p_mime: input.mime,
+    p_hash: input.hash,
+    p_allow_duplicate: false,
+  });
+});
+it("una subida fallida no solicita descartar el original", async () => {
+  info.mockResolvedValue({ error: { message: "Falló" } });
+  expect(
+    (
+      await registerReplacement({
+        ...input,
+        previous: crypto.randomUUID(),
+        version: 0,
+      })
+    ).ok
+  ).toBe(false);
+  expect(rpc).not.toHaveBeenCalled();
 });

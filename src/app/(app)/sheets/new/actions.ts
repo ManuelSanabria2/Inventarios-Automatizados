@@ -48,6 +48,24 @@ export async function registerSheet(
   if (!parsed.success)
     return fail("Revisa el técnico, la fecha y el tipo o tamaño del archivo.");
   const file = parsed.data;
+  return persist(orgId, file);
+}
+const replacement = () =>
+  registrationSchema(getPublicEnv().MAX_UPLOAD_MB)
+    .omit({ technicianId: true, installationId: true, date: true })
+    .extend({ previous: z.uuid(), version: z.int().nonnegative() });
+export async function registerReplacement(input: unknown) {
+  const { orgId } = await requireUser();
+  const parsed = replacement().safeParse(input);
+  if (!parsed.success) return fail("Revisa el archivo y vuelve a intentarlo.");
+  return persist(orgId, parsed.data);
+}
+async function persist(
+  orgId: string,
+  file:
+    | z.infer<ReturnType<typeof registrationSchema>>
+    | z.infer<ReturnType<typeof replacement>>
+): Promise<Result<z.infer<typeof receipt>>> {
   const path = sheetPath(orgId, file.id, file.mime);
   const db = await createClient();
   const { data: object, error: infoError } = await db.storage
@@ -64,18 +82,34 @@ export async function registerSheet(
     return fail(
       "El tamaño o tipo almacenado no coincide con el archivo preparado."
     );
-  const { data, error } = await db.rpc("register_uploaded_sheet", {
+  const args = {
     p_id: file.id,
-    p_technician: file.technicianId,
     p_filename: file.filename,
     p_mime: file.mime,
     p_size: size,
     p_hash: file.hash,
     p_allow_duplicate: file.allowDuplicate,
-    ...(file.installationId ? { p_installation: file.installationId } : {}),
-    ...(file.date ? { p_date: file.date } : {}),
-  });
+  };
+  const { data, error } =
+    "previous" in file
+      ? await db.rpc("replace_uploaded_sheet", {
+          ...args,
+          p_previous: file.previous,
+          p_version: file.version,
+        })
+      : await db.rpc("register_uploaded_sheet", {
+          ...args,
+          p_technician: file.technicianId,
+          ...(file.installationId
+            ? { p_installation: file.installationId }
+            : {}),
+          ...(file.date ? { p_date: file.date } : {}),
+        });
   if (error) {
+    if (error.message === "REPLACEMENT_CONFLICT")
+      return fail(
+        "La hoja cambió. Actualiza la página antes de volver a subirla."
+      );
     if (error.message === "INVALID_TECHNICIAN")
       return fail("Ese técnico ya no está disponible.");
     if (error.message === "INVALID_INSTALLATION")

@@ -1,5 +1,8 @@
 import { bucket } from "@/lib/domain/sheet-files";
-import { statusLabel } from "../status";
+import { RetryReading } from "../retry";
+import { Reupload } from "../reupload";
+import { ObserveProcessing } from "@/components/domain/sheet-activity";
+import { statusLabel, isStuck } from "../status";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -77,13 +80,18 @@ async function SheetDetails({ params, searchParams }: Props) {
   const { data: sheet, error } = await db
     .from("sheets")
     .select(
-      "validation_snapshot,original_filename,sheet_date,confirmed_at,voided_at,void_reason,status,processing_requested_at,storage_path"
+      "review_version,replaced_by,extraction_started_at,created_at,extraction_error,validation_snapshot,original_filename,sheet_date,confirmed_at,voided_at,void_reason,status,processing_requested_at,storage_path"
     )
     .eq("org_id", orgId)
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error("No se pudo consultar la hoja.");
   if (!sheet) notFound();
+  const stuck = isStuck(
+    sheet.status,
+    sheet.extraction_started_at,
+    sheet.created_at
+  );
   const confirmed = sheet.status === "confirmed";
   const voided = sheet.status === "voided";
   const already = confirmed && (await searchParams).already === "1";
@@ -237,6 +245,29 @@ async function SheetDetails({ params, searchParams }: Props) {
           <>
             <h2 className="font-semibold">{sheet.original_filename}</h2>
             <p>{statusLabel(sheet.status, sheet.processing_requested_at)}</p>
+          </>
+        )}
+        {sheet.status === "processing" && <ObserveProcessing ids={[id]} />}
+        {sheet.replaced_by && (
+          <Link
+            href={"/sheets/" + sheet.replaced_by}
+            className="block py-3 text-primary"
+          >
+            Ver hoja nueva
+          </Link>
+        )}
+        {(sheet.status === "failed" ||
+          sheet.status === "uploaded" ||
+          stuck) && (
+          <>
+            <p role="status">
+              {stuck
+                ? "La lectura está atascada. Puedes reintentarla."
+                : sheet.extraction_error ||
+                  "La hoja está guardada. Inicia la lectura para continuar."}
+            </p>
+            <RetryReading id={id} uploaded={sheet.status === "uploaded"} />
+            <Reupload id={id} version={sheet.review_version} />
           </>
         )}
         {["ready_for_review", "confirmed", "voided", "discarded"].includes(

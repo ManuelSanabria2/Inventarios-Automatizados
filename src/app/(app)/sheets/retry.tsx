@@ -1,4 +1,5 @@
 "use client";
+import { useSheetActivity } from "@/components/domain/sheet-activity";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui";
@@ -11,6 +12,7 @@ export function RetryReading({
   uploaded: boolean;
 }) {
   const router = useRouter();
+  const { watch } = useSheetActivity();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState("");
   function retry() {
@@ -26,6 +28,7 @@ export function RetryReading({
           return;
         }
         if (!response.ok && response.status !== 409) throw new Error();
+        watch([id]);
         startTransition(() => router.refresh());
       } catch {
         setNotice(

@@ -18,7 +18,8 @@ import {
   type ReviewHeader,
 } from "@/lib/domain/review";
 import { validateSheet, type LineFlag } from "@/lib/domain/validations";
-import { statusLabel } from "../../status";
+import { Reupload } from "../../reupload";
+import { statusLabel, qualityHint, noItems, illegible } from "../../status";
 import {
   LineCard,
   Notice,
@@ -53,6 +54,10 @@ export function ReviewEditor({
   inputs,
 }: Props) {
   const { sheet } = review;
+  const hint = qualityHint(sheet.quality_notes);
+  const unclear =
+    review.lines.length > 0 &&
+    review.lines.every((l) => l.legibility === "illegible");
   const locked = sheet.status !== "ready_for_review";
   const form = useDraft(
     sheet.id,
@@ -377,6 +382,16 @@ export function ReviewEditor({
                   Solo lectura · {sheet.original_filename}
                 </p>
               )}
+              {!locked && (hint || unclear || !draft.lines.length) && (
+                <div
+                  role="status"
+                  className="space-y-1 rounded-xl bg-warning-bg p-3 text-sm text-warning-fg"
+                >
+                  {hint && <p>{hint}</p>}
+                  {unclear && <p>{illegible}</p>}
+                  {!draft.lines.length && <p>{noItems}</p>}
+                </div>
+              )}
               <details className="group rounded-xl border border-border-subtle bg-surface">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2">
                   <span className="min-w-0">
@@ -516,6 +531,13 @@ export function ReviewEditor({
                     ? "La hoja no tiene líneas."
                     : "No hay líneas con este filtro."}
                 </p>
+              )}
+              {!locked && (
+                <Reupload
+                  id={sheet.id}
+                  version={version}
+                  disabled={!saved || busy}
+                />
               )}
               {!locked && (
                 <div className="flex flex-wrap justify-between gap-2">

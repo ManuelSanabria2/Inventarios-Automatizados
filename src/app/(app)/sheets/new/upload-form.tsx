@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { useSheetActivity } from "@/components/domain/sheet-activity";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button, Card, Input, EmptyState } from "@/components/ui";
@@ -18,12 +19,10 @@ import {
   allowedTypes,
   retryUpload,
   sheetFields,
-  sheetPath,
-  thumbnailPath,
   UploadError,
 } from "@/lib/domain/sheet-files";
 import { prepare, type Prepared } from "./prepare";
-import { uploadObject } from "./storage";
+import { uploadPrepared } from "./storage";
 import { registerSheet, checkDuplicate } from "./actions";
 
 type Entry = {
@@ -62,6 +61,7 @@ export function UploadForm({
   const [locked, setLocked] = useState(false);
   const [problem, setProblem] = useState("");
   const router = useRouter();
+  const { watch } = useSheetActivity();
   const busy = useRef(false);
   const urls = useRef(new Set<string>());
   const camera = useRef<HTMLInputElement>(null);
@@ -169,18 +169,9 @@ export function UploadForm({
                   if (match.data) return match.data;
                 }
                 update({ message: "Subiendo…", progress: 0 });
-                await uploadObject(
-                  sheetPath(orgId, id, data.mime),
-                  data.body,
-                  (p) => update({ progress: Math.round(p * 0.9) })
+                await uploadPrepared(orgId, id, data, (progress) =>
+                  update({ progress })
                 );
-                if (data.thumbnail) {
-                  await uploadObject(
-                    thumbnailPath(orgId, id),
-                    data.thumbnail,
-                    (p) => update({ progress: 90 + Math.round(p * 0.06) })
-                  );
-                }
                 update({ message: "Guardando hoja…", progress: 96 });
                 const result = await registerSheet({
                   ...fields.data,
@@ -214,6 +205,7 @@ export function UploadForm({
                     : "La hoja se guardó. Reintenta la solicitud de lectura.",
                   response.status >= 500
                 );
+              watch([id]);
               return null;
             },
             (attempt) =>

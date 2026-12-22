@@ -13,8 +13,9 @@ import {
 import { localTime } from "@/lib/domain/inventory";
 import { bucket, thumbnailPath } from "@/lib/domain/sheet-files";
 import { RetryReading } from "./retry";
-import { isStuck, statusLabel } from "./status";
-import { RefreshSheets } from "./refresh";
+import { Reupload } from "./reupload";
+import { isStuck, statusLabel, noItems, illegible } from "./status";
+import { ObserveProcessing } from "@/components/domain/sheet-activity";
 const tabs = [
   { id: "review", label: "Por revisar", states: ["ready_for_review"] },
   { id: "processing", label: "Procesando", states: ["uploaded", "processing"] },
@@ -91,8 +92,10 @@ export default async function Sheets({
             </Link>
           ))}
         </nav>
-        <RefreshSheets
-          active={data.some((row) => row.status === "processing")}
+        <ObserveProcessing
+          ids={data
+            .filter((row) => row.status === "processing")
+            .map((row) => row.id)}
         />
         <p className="text-sm text-foreground-muted">
           {total === 1 ? "1 hoja" : total + " hojas"}
@@ -196,6 +199,25 @@ export default async function Sheets({
                       </p>
                     </div>
                   </Link>
+                  {row.reading_issue && (
+                    <div className="space-y-2 text-sm">
+                      <p className="text-warning-fg">
+                        {row.reading_issue === "empty" ? noItems : illegible}
+                      </p>
+                      <Link
+                        className={link}
+                        href={"/sheets/" + row.id + "/review"}
+                      >
+                        Revisar y agregar líneas
+                      </Link>
+                      <Reupload id={row.id} version={row.review_version} />
+                    </div>
+                  )}
+                  {row.replaced_by && (
+                    <Link className={link} href={"/sheets/" + row.replaced_by}>
+                      Ver hoja nueva
+                    </Link>
+                  )}
                   {(stuck ||
                     row.status === "failed" ||
                     row.status === "uploaded") && (
@@ -215,6 +237,7 @@ export default async function Sheets({
                         id={row.id}
                         uploaded={row.status === "uploaded"}
                       />
+                      <Reupload id={row.id} version={row.review_version} />
                     </div>
                   )}
                 </Card>

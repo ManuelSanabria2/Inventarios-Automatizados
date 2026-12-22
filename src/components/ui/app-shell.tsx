@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  SheetNotices,
+  useSheetActivity,
+} from "@/components/domain/sheet-activity";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -52,6 +56,16 @@ export function AppShell({
   activeHref,
 }: AppShellProps) {
   const pathname = usePathname();
+  const { count } = useSheetActivity();
+  const badge =
+    count > 0 ? (
+      <span
+        aria-label={count + " por revisar"}
+        className="absolute -right-3 -top-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground"
+      >
+        {count}
+      </span>
+    ) : null;
   const currentPath = activeHref ?? pathname;
 
   return (
@@ -81,7 +95,10 @@ export function AppShell({
                     : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
                 )}
               >
-                <span className="shrink-0">{item.icon}</span>
+                <span className="relative shrink-0">
+                  {item.icon}
+                  {item.href === "/sheets" && badge}
+                </span>
                 <span>{item.label}</span>
               </Link>
             );
@@ -110,6 +127,7 @@ export function AppShell({
         </header>
 
         <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 md:pt-6 md:pb-8">
+          <SheetNotices />
           {children}
         </main>
       </div>
@@ -134,7 +152,10 @@ export function AppShell({
                       : "text-foreground-muted hover:text-foreground"
                   )}
                 >
-                  <span className="shrink-0">{item.icon}</span>
+                  <span className="relative shrink-0">
+                    {item.icon}
+                    {item.href === "/sheets" && badge}
+                  </span>
                   <span className="max-w-full truncate">{item.label}</span>
                 </Link>
               </li>
