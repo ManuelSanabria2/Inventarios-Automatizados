@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual** · 7.1 completada en local. La revisión móvil permite corregir, guardar, confirmar y descartar hojas. Quedan pendientes la prueba en teléfono con Supabase real y la medición de la extracción con hojas del cliente.
+- **Fase actual** · 7.2 completada en local. La revisión permite confirmar consumos, consultar saldos y alertas históricas y anular con motivo. Quedan pendientes la prueba en teléfono con Supabase real y la medición de la extracción con hojas del cliente.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -362,3 +362,31 @@ Desde «Por revisar» se abre [la revisión](<src/app/(app)/sheets/[id]/review/p
 - [Playwright](e2e/review.spec.ts) con Chrome a 360 × 800 y una vista de escritorio. La prueba cambia una línea de manguera a una T con 3 unidades y saldo 2. Al bajar a 2 se resuelve el exceso. La regla propone 1 m de manguera. Se guarda, se recarga, se elimina y restaura la línea, se simula un fallo de guardado y se reintenta. Al subir a 5 m con saldo 4 se exige reconocimiento. Se registran dos consumos. Otra prueba usa una foto, doble toque, giro, pellizco con dos contactos simulados, una línea manual con coma decimal, cambio de fecha, altura reducida y descarte. Una segunda pestaña abierta con la versión anterior recibe la indicación de recargar. El transporte de Supabase, la sesión y los archivos se simulan. PGlite ejecuta las migraciones y las funciones SQL.
 - [Pruebas de servidor](<src/app/(app)/sheets/[id]/actions.test.ts>) para cambios de saldo, reconocimiento, versión y cantidades manipuladas. [Pruebas SQL](supabase/tests/sheet_editor.sql) para reintentos, concurrencia por versión, aislamiento, descarte y reversión sin movimientos ni alias. Pasaron las 504 pruebas de Vitest, los dos recorridos de Playwright, ESLint, TypeScript y la compilación de producción con configuración local de prueba. Se ejecutaron los 17 archivos SQL y los siete controles de `scripts/verify-mvp.sql` en PostgreSQL 17.12 local con Auth y Storage simulados.
 - **Prueba manual pendiente.** En un teléfono real, abrir una foto y un PDF de varias páginas, comprobar el pellizco y el teclado, editar una cantidad, esperar «Guardado» y reabrir. Abrir la misma hoja en dos pestañas y guardar primero en una. La otra debe pedir recargar. Probar el reconocimiento de faltantes y comparar el saldo de la bodega antes y después de confirmar.
+
+## Fase 7.2 · Confirmación y anulación de consumos
+
+### Escenario de cuatro líneas
+
+[Prueba reproducible](supabase/tests/confirmation.sql) para la técnica Luz, instalación F1. Solo se emplean datos ficticios. Las líneas 1 y 2 indican 2,50 y 1,25 m de manguera. Las líneas 3 y 4 indican 2 y 1 unidades de te de gas.
+
+| Material     | Saldo inicial |   Consumo de la hoja | Saldo tras confirmar | Reversión | Saldo tras anular |
+| ------------ | ------------: | -------------------: | -------------------: | --------: | ----------------: |
+| Manguera 1/2 |          12 m | 2,50 + 1,25 = 3,75 m |   12 − 3,75 = 8,25 m |   +3,75 m |              12 m |
+| Te de gas    |         6 und |        2 + 1 = 3 und |        6 − 3 = 3 und |    +3 und |             6 und |
+
+La prueba contrasta estos cálculos con el libro y `stock_balances`. Hay dos consumos y dos reversiones, todos en la bodega del técnico. La segunda confirmación devuelve `SHEET_ALREADY_CONFIRMED` y conserva la hoja y los movimientos. Tras anular con «Doble registro», se conservan el motivo, las alertas y la trazabilidad. La hoja rechaza cualquier reconfirmación.
+
+### Garantías y decisiones
+
+- [Acciones del servidor](<src/app/(app)/sheets/[id]/actions.ts>). `confirmSheet` vuelve a ejecutar `getSheetReview` con la sesión activa. Las líneas, los materiales, los saldos, las reglas y las alertas se obtienen del servidor. La versión y el resumen de alertas que envía la pantalla solo permiten detectar cambios. Con errores se exige `acknowledgedErrors`. Si falta inventario también se exige `forceNegative`, en una casilla independiente. Sin faltante se desactiva esa autorización incluso si el navegador la envía.
+- **Aprendizaje.** Se considera sugerencia inicial el primer candidato de la lista ordenada conservada al editar. Solo las líneas activas con `user_edited`, selección manual diferente de la sugerencia y texto útil pueden producir un alias. En el ejemplo, «MÁNG 1/2"» y «mang 1/2 pulg» producen un único alias aprendido, `mang 1/2 in`. Volver a elegir la sugerencia o editar solo la cantidad no añade alias.
+- [Migración 18](supabase/migrations/20261219001800_confirm_reviewed_sheet.sql). `public.confirm_sheet` bloquea la hoja, verifica organización, estado, versión y encabezado y reconstruye las líneas y alias desde la base. Una discrepancia anula la operación. La función anterior del libro se conserva en `inventory_private`, sin permiso de ejecución para clientes. Se retira `confirm_sheet_review`. El libro agrupa por material y comprueba el saldo bajo bloqueo. Si el faltante cambia respecto al autorizado, se revierte toda la transacción. Un índice único limita cada material de la hoja a un consumo y una reversión.
+- [Resultado y detalle](<src/app/(app)/sheets/[id]/page.tsx>). El consumo se consulta en el libro y el saldo actual en la vista `stock_balances`. El saldo puede cambiar con movimientos posteriores. Las alertas se leen de `validation_snapshot`, incluso tras anular. El enlace de siguiente revisión elige la hoja pendiente más antigua de la empresa. Si no quedan pendientes se informa en pantalla.
+- [Anulación](<src/app/(app)/sheets/[id]/void-sheet.tsx>). La interfaz pide un motivo y escribir `ANULAR`. La acción `voidSheet` comprueba el motivo y llama a `void_sheet`. PostgreSQL bloquea la hoja confirmada y registra una reversión por consumo con el usuario y motivo. La anulación conserva los alias aprendidos. Para corregir una hoja anulada hay que volver a subirla.
+
+### Evidencia y revisión humana
+
+- [Concurrencia](supabase/tests/ledger.sql). Dos sesiones de PostgreSQL 17.12 enviaron la misma confirmación. Se observó la espera de la segunda con `pg_blocking_pids`. Al confirmar la transacción de la primera, la segunda recibió `SHEET_ALREADY_CONFIRMED`. Quedó un solo consumo de 1 m. El conjunto de 18 archivos SQL y los ocho controles de [verificación](scripts/verify-mvp.sql) pasaron en local con Auth y Storage simulados.
+- Pasaron las 513 pruebas de Vitest, los dos recorridos de Playwright, ESLint, TypeScript y la compilación de producción con configuración de prueba.
+- [Pruebas de servidor](<src/app/(app)/sheets/[id]/actions.test.ts>) y [Playwright](e2e/review.spec.ts). A 360 px se reconoció el error, se autorizó por separado el saldo negativo y se confirmó desde dos pestañas. El resultado mostró −1 m y 0 und. La segunda pestaña abrió el detalle ya confirmado. La anulación devolvió 4 m y 2 und y mantuvo visible la alerta original.
+- **Antes de producción.** Aplicar la migración con la versión compatible de la aplicación. Revisar en Supabase los permisos de las funciones y probar con dos cuentas de empresas diferentes. La aplicación recalcula las 13 alertas. PostgreSQL verifica líneas, alias y faltantes, pero no vuelve a ejecutar el motor TypeScript. Un usuario autenticado con acceso directo a la RPC pública puede aportar los textos de su propio registro de alertas. Evaluar esa frontera de confianza si se necesita acreditar el origen del registro fuera de la aplicación. Probar en teléfono con una hoja autorizada, repetir el cálculo de cuatro líneas y comprobar los movimientos al anular.

@@ -4,14 +4,72 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
-import { AppShell, Card, Skeleton } from "@/components/ui";
+import { AppShell, Badge, Card, Skeleton } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/session";
 import { readPages } from "@/lib/read-pages";
 import { localTime, signed } from "@/lib/domain/inventory";
 import type { Tables } from "@/lib/types/database";
 
-async function SheetDetails({ params }: { params: Promise<{ id: string }> }) {
+import { formatQuantity } from "@/lib/domain/materials";
+import { VoidSheet } from "./void-sheet";
+
+const alert = z.object({
+  code: z.string(),
+  message: z.string(),
+  severity: z.enum(["warning", "error"]),
+  lineId: z.string().optional(),
+});
+const snapshotSchema = z.object({
+  alerts: z.array(alert),
+  lineNumbers: z.record(z.string(), z.number()).optional(),
+  acknowledgedErrors: z.boolean().optional(),
+  acknowledged: z.boolean().optional(),
+  forceNegative: z.boolean().optional(),
+  EXCEEDS_TECHNICIAN_STOCK: z.array(z.unknown()).optional(),
+});
+
+function SavedAlerts({ snapshot }: { snapshot: unknown }) {
+  const { data } = snapshotSchema.safeParse(snapshot);
+  return (
+    <Card className="space-y-3 p-4 text-sm">
+      <h2 className="text-base font-semibold">Alertas al confirmar</h2>
+      {!data ? (
+        <p>Esta hoja no tiene un registro detallado de alertas.</p>
+      ) : (
+        <>
+          {!data.alerts.length && <p>Sin alertas al confirmar.</p>}
+          {data.alerts.map((a, i) => {
+            const num = a.lineId && data.lineNumbers?.[a.lineId];
+            return (
+              <div key={i} className="space-y-1">
+                <Badge variant={a.severity}>
+                  {a.severity === "error" ? "Error" : "Aviso"} ·{" "}
+                  {num ? "Línea " + num : "Hoja"}
+                </Badge>
+                <p>{a.message}</p>
+              </div>
+            );
+          })}
+          {(data.acknowledgedErrors || data.acknowledged) && (
+            <p className="font-medium">
+              Se reconocieron los errores al confirmar.
+            </p>
+          )}
+          {(data.forceNegative || !!data.EXCEEDS_TECHNICIAN_STOCK?.length) && (
+            <p className="font-medium">Se autorizó el saldo negativo.</p>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ already?: string }>;
+};
+async function SheetDetails({ params, searchParams }: Props) {
   const { orgId } = await requireUser();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -19,23 +77,50 @@ async function SheetDetails({ params }: { params: Promise<{ id: string }> }) {
   const { data: sheet, error } = await db
     .from("sheets")
     .select(
-      "original_filename,sheet_date,confirmed_at,voided_at,void_reason,status,processing_requested_at,storage_path"
+      "validation_snapshot,original_filename,sheet_date,confirmed_at,voided_at,void_reason,status,processing_requested_at,storage_path"
     )
     .eq("org_id", orgId)
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error("No se pudo consultar la hoja.");
   if (!sheet) notFound();
-  const rows = await readPages<Tables<"movement_history">>((start, end) =>
-    db
-      .from("movement_history")
-      .select("*")
-      .eq("org_id", orgId)
-      .eq("sheet_id", id)
-      .order("created_at")
-      .order("material_code")
-      .range(start, end)
-  );
+  const confirmed = sheet.status === "confirmed";
+  const voided = sheet.status === "voided";
+  const already = confirmed && (await searchParams).already === "1";
+  const [summary, next, rows] = await Promise.all([
+    confirmed
+      ? readPages<Tables<"sheet_consumption_summary">>((start, end) =>
+          db
+            .from("sheet_consumption_summary")
+            .select("*")
+            .eq("org_id", orgId)
+            .eq("sheet_id", id)
+            .order("code")
+            .range(start, end)
+        )
+      : [],
+    confirmed
+      ? db
+          .from("sheets")
+          .select("id")
+          .eq("org_id", orgId)
+          .eq("status", "ready_for_review")
+          .order("created_at")
+          .order("id")
+          .limit(1)
+          .maybeSingle()
+      : null,
+    readPages<Tables<"movement_history">>((start, end) =>
+      db
+        .from("movement_history")
+        .select("*")
+        .eq("org_id", orgId)
+        .eq("sheet_id", id)
+        .order("created_at")
+        .order("material_code")
+        .range(start, end)
+    ),
+  ]);
   const { data: signedFile } = sheet.storage_path.startsWith(
     orgId + "/" + id + "/"
   )
@@ -49,16 +134,111 @@ async function SheetDetails({ params }: { params: Promise<{ id: string }> }) {
     .maybeSingle();
   const first = overview ?? rows[0];
   return (
-    <div className="space-y-4 wrap-anywhere">
+    <div className="mx-auto max-w-2xl space-y-4 wrap-anywhere">
       <Link
         className="inline-flex min-h-11 items-center font-medium text-primary"
         href="/sheets"
       >
         ← Hojas
       </Link>
+      {confirmed && (
+        <Card className="overflow-hidden">
+          <div className="space-y-1 p-4">
+            <Badge variant="ok">
+              {already
+                ? "Esta hoja ya estaba confirmada"
+                : "Consumo confirmado"}
+            </Badge>
+            <h2 className="text-lg font-semibold">
+              {first?.technician_name} · {sheet.original_filename}
+            </h2>
+            <p className="text-sm text-foreground-muted">
+              {first?.installation_name ?? "Sin instalación"} ·{" "}
+              {sheet.confirmed_at && localTime(sheet.confirmed_at)}
+            </p>
+          </div>
+          <div className="divide-y divide-border-subtle border-y border-border-subtle text-sm tabular-nums">
+            <div className="grid grid-cols-[1fr_5rem_5rem] gap-2 bg-surface-muted px-4 py-2 text-right text-xs font-semibold">
+              <span className="text-left">Material</span>
+              <span>Consumo</span>
+              <span>Saldo actual</span>
+            </div>
+            {summary.map((m) => (
+              <div
+                key={m.material_id}
+                className="grid grid-cols-[1fr_5rem_5rem] items-center gap-2 px-4 py-3 text-right"
+              >
+                <span className="text-left">
+                  <span className="block font-mono text-xs text-foreground-muted">
+                    {m.code}
+                  </span>
+                  {m.name}
+                </span>
+                <span>
+                  {m.consumed === null ? "—" : formatQuantity(m.consumed)}{" "}
+                  {m.unit}
+                </span>
+                <strong className={(m.balance ?? 0) < 0 ? "text-error" : ""}>
+                  {m.balance === null ? "—" : formatQuantity(m.balance)}{" "}
+                  {m.unit}
+                </strong>
+              </div>
+            ))}
+          </div>
+          <div className="space-y-2 p-4 text-center text-sm">
+            {next?.data ? (
+              <Link
+                href={"/sheets/" + next.data.id + "/review"}
+                className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-3 font-medium text-primary-foreground"
+              >
+                Siguiente hoja por revisar
+              </Link>
+            ) : (
+              <p className="text-foreground-muted">
+                {next?.error
+                  ? "No se pudo consultar la siguiente hoja."
+                  : "No quedan hojas por revisar."}
+              </p>
+            )}
+            <a
+              href="#movimientos"
+              className="flex min-h-11 items-center justify-center rounded-lg border border-border font-medium text-primary"
+            >
+              Ver movimientos
+            </a>
+          </div>
+        </Card>
+      )}
+      {voided && (
+        <Card className="space-y-2 p-4">
+          <Badge>Anulada</Badge>
+          <h2 className="font-semibold">{sheet.original_filename}</h2>
+          <p>Motivo de anulación · {sheet.void_reason}</p>
+          <p className="text-sm">
+            El consumo se devolvió a la bodega del técnico. Para corregir la
+            hoja,{" "}
+            <Link
+              href="/sheets/new"
+              className="font-medium text-primary underline"
+            >
+              vuelve a subirla
+            </Link>
+            .
+          </p>
+        </Card>
+      )}
+      {(confirmed || voided) && (
+        <SavedAlerts snapshot={sheet.validation_snapshot} />
+      )}
       <Card className="space-y-2 p-4">
-        <h2 className="font-semibold">{sheet.original_filename}</h2>
-        <p>{statusLabel(sheet.status, sheet.processing_requested_at)}</p>
+        {confirmed || voided ? (
+          <h2 className="font-semibold">Documento y líneas</h2>
+        ) : (
+          <>
+            <h2 className="font-semibold">{sheet.original_filename}</h2>
+            <p>{statusLabel(sheet.status, sheet.processing_requested_at)}</p>
+          </>
+        )}
         {["ready_for_review", "confirmed", "voided", "discarded"].includes(
           sheet.status
         ) && (
@@ -81,28 +261,35 @@ async function SheetDetails({ params }: { params: Promise<{ id: string }> }) {
             Abrir archivo original ↗
           </a>
         )}
-        {sheet.sheet_date && <p>Fecha de la hoja · {sheet.sheet_date}</p>}
-        {first && (
+        {sheet.sheet_date && (
+          <p>
+            Fecha de la hoja ·{" "}
+            {sheet.sheet_date.slice(0, 10).split("-").reverse().join("/")}
+          </p>
+        )}
+        {first && !confirmed && (
           <p>
             {first.technician_name} ·{" "}
             {first.installation_name ?? "Sin instalación"}
           </p>
         )}
-        {sheet.confirmed_at && (
+        {!confirmed && sheet.confirmed_at && (
           <p>Confirmada el {localTime(sheet.confirmed_at)}</p>
         )}
-        {sheet.voided_at && (
-          <p>
-            Anulada el {localTime(sheet.voided_at)} · {sheet.void_reason}
-          </p>
-        )}
+        {sheet.voided_at && <p>Anulada el {localTime(sheet.voided_at)}</p>}
       </Card>
-      <h2 className="font-semibold">Consumos y anulaciones</h2>
+      <h2 id="movimientos" className="scroll-mt-20 font-semibold">
+        Consumos y anulaciones
+      </h2>
       <Card className="divide-y divide-border-subtle">
         {rows.map((row) => (
           <div className="flex justify-between gap-3 p-4" key={row.id}>
             <span>
               {row.material_code} · {row.material_name}
+              <span className="block text-sm text-foreground-muted">
+                {row.movement_type === "consumption" ? "Consumo" : "Anulación"}{" "}
+                · {localTime(row.created_at)} · {row.author_name ?? "Usuario"}
+              </span>
             </span>
             <strong>
               {signed(row.quantity)} {row.unit}
@@ -111,18 +298,21 @@ async function SheetDetails({ params }: { params: Promise<{ id: string }> }) {
         ))}
         {!rows.length && <p className="p-4">Sin movimientos registrados.</p>}
       </Card>
+      {confirmed && (
+        <VoidSheet
+          id={id}
+          filename={sheet.original_filename}
+          technician={first?.technician_name ?? "este técnico"}
+        />
+      )}
     </div>
   );
 }
-export default function SheetPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function SheetPage(props: Props) {
   return (
     <AppShell title="Detalle de hoja">
       <Suspense fallback={<Skeleton className="h-44" />}>
-        <SheetDetails params={params} />
+        <SheetDetails {...props} />
       </Suspense>
     </AppShell>
   );

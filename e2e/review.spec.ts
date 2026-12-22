@@ -14,6 +14,7 @@ const id = crypto.randomUUID(),
   tech = crypto.randomUUID(),
   hose = crypto.randomUUID(),
   tee = crypto.randomUUID();
+const nextId = crypto.randomUUID();
 const path = "/sheets/" + id + "/review";
 let db: Awaited<ReturnType<typeof createTestDatabase>>;
 let org: string;
@@ -24,7 +25,13 @@ const rpc: Record<string, string[]> = {
   sheet_review_context: ["p_id"],
   review_inputs: ["p_id", "p_header", "p_catalog"],
   save_sheet_review: ["p_id", "p_version", "p_request", "p_draft", "p_discard"],
-  confirm_sheet_review: ["p_id", "p_version", "p_snapshot", "p_shortages"],
+  confirm_sheet: [
+    "p_sheet_id",
+    "p_lines",
+    "p_force_negative",
+    "p_validation_snapshot",
+  ],
+  void_sheet: ["p_sheet_id", "p_reason"],
 };
 
 // Simula solo el transporte de Supabase. Las lecturas, escrituras y políticas se ejecutan en PostgreSQL.
@@ -61,7 +68,17 @@ const server = createServer(async (req, res) => {
         { id: user.id, org_id: org, full_name: "Ana", role: "owner" },
       ]);
     if (
+      name === "sheets" &&
+      url.searchParams.get("status") === "eq.ready_for_review"
+    ) {
+      const { rows } = await db.query(
+        "select id from sheets where status='ready_for_review' order by created_at,id limit 1"
+      );
+      return json(rows);
+    }
+    if (
       [
+        "sheet_consumption_summary",
         "org_settings",
         "technician_overview",
         "installations",
@@ -70,7 +87,10 @@ const server = createServer(async (req, res) => {
         "sheet_overview",
       ].includes(name)
     ) {
-      const field = name === "movement_history" ? "sheet_id" : "id";
+      const field =
+        name === "movement_history" || name === "sheet_consumption_summary"
+          ? "sheet_id"
+          : "id";
       const key = url.searchParams.get(field)?.slice(3);
       const { rows } = await db.query(
         "select * from public." + name + (key ? " where " + field + "=$1" : ""),
@@ -136,8 +156,10 @@ test.beforeAll(async () => {
  insert into sheets(id,org_id,technician_id,sheet_date,storage_path,original_filename,mime_type,file_size,file_hash,status,header_extracted)
  values('${id}','${org}','${tech}','2026-12-19','${org}/${id}/original.pdf','hoja.pdf','application/pdf',1,'foto','ready_for_review',
  '{"technician_name":"Ana","installation_reference":null,"date_text":"19 dic"}');
+ insert into sheets(id,org_id,technician_id,storage_path,original_filename,mime_type,file_size,file_hash,status)
+ values('${nextId}','${org}','${tech}','${org}/${nextId}/original.pdf','otra.pdf','application/pdf',1,'foto2','ready_for_review');
  insert into sheet_lines(sheet_id,org_id,line_no,raw_text,raw_quantity_text,quantity,unit,status,material_id,candidates)
- values('${id}','${org}',1,'T de gas','3',3,'m','ok','${hose}','[{"materialId":"${tee}"},{"materialId":"${hose}"}]');
+ values('${id}','${org}',1,'T de gas','3',3,'m','ok','${hose}','[{"materialId":"${hose}"},{"materialId":"${tee}"}]');
  `);
   await new Promise<void>((resolve) =>
     server.listen(54590, "127.0.0.1", resolve)
@@ -230,17 +252,46 @@ test("revisar a 360 px, recuperar el borrador y confirmar una sola vez", async (
   await expect(page.getByText("1 error", { exact: true })).toBeVisible();
   await expect(saved).toBeVisible();
   await expect(confirm).toBeDisabled();
-  await page.getByRole("checkbox").check();
+  await page.getByRole("checkbox", { name: /Entiendo/ }).check();
+  await expect(confirm).toBeDisabled();
+  await page.getByRole("checkbox", { name: /Autorizo dejar saldo/ }).check();
   await expect(confirm).toBeEnabled();
   await page.setViewportSize({ width: 1200, height: 850 });
   await page.screenshot({ path: "test-results/revision-escritorio.png" });
   await page.setViewportSize({ width: 360, height: 800 });
+  const second = await page.context().newPage();
+  await second.goto(path);
+  await second.getByRole("checkbox", { name: /Entiendo/ }).check();
+  await second.getByRole("checkbox", { name: /Autorizo dejar saldo/ }).check();
+  await second.getByRole("button", { name: "Confirmar consumo" }).click();
   await confirm.click();
   await page.getByRole("button", { name: "Sí, confirmar" }).click();
   await page.waitForURL("**/sheets/" + id);
-  expect((await db.query("select status from sheets")).rows).toEqual([
-    { status: "confirmed" },
-  ]);
+  await expect(page.getByText("Consumo confirmado")).toBeVisible();
+  await second.getByRole("button", { name: "Sí, confirmar" }).click();
+  await expect(
+    second.getByText("Esta hoja ya estaba confirmada")
+  ).toBeVisible();
+  await second.close();
+  await expect(page.getByText("-1 m", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 und", { exact: true })).toBeVisible();
+  await expect(page.getByText(/La hoja suma 5 m/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Siguiente hoja por revisar" })
+  ).toHaveAttribute("href", "/sheets/" + nextId + "/review");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360
+  );
+  await page.screenshot({ path: "test-results/consumo-movil.png" });
+  await page.getByRole("link", { name: "Ver movimientos" }).click();
+  await expect(page.locator("#movimientos")).toBeInViewport();
+  expect(
+    (await db.query("select alias,source,material_id from material_aliases"))
+      .rows
+  ).toEqual([{ alias: "t de gas", source: "learned", material_id: tee }]);
+  expect(
+    (await db.query("select status from sheets where id=$1", [id])).rows
+  ).toEqual([{ status: "confirmed" }]);
   expect(
     (
       await db.query(
@@ -248,6 +299,37 @@ test("revisar a 360 px, recuperar el borrador y confirmar una sola vez", async (
       )
     ).rows
   ).toEqual([{ n: 2 }]);
+  await page.goto(path);
+  await expect(page.getByText(/Solo lectura/)).toBeVisible();
+  await expect(confirm).toHaveCount(0);
+  await page.goto("/sheets/" + id);
+  await page.getByRole("button", { name: "Anular hoja" }).click();
+  const revoke = page.getByRole("button", { name: "Sí, anular" });
+  await expect(revoke).toBeDisabled();
+  await page.getByLabel("Motivo de anulación").fill("Hoja repetida");
+  await expect(revoke).toBeDisabled();
+  await page.getByLabel("Escribe ANULAR para confirmar").fill("ANULAR");
+  await revoke.click();
+  await expect(
+    page.getByText(/Motivo de anulación · Hoja repetida/)
+  ).toBeVisible();
+  await expect(page.getByText(/La hoja suma 5 m/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Anular hoja" })).toHaveCount(
+    0
+  );
+  await expect(page.getByText(/Anulación ·/)).toHaveCount(2);
+  expect(
+    (
+      await db.query(
+        "select code,balance from sheet_consumption_summary where sheet_id=$1 order by code",
+        [id]
+      )
+    ).rows
+  ).toEqual([
+    { code: "M01", balance: "4.000" },
+    { code: "T01", balance: "2.000" },
+  ]);
+  await page.screenshot({ path: "test-results/anulacion-movil.png" });
   await page.goto(path);
   await expect(page.getByText(/Solo lectura/)).toBeVisible();
   await expect(confirm).toHaveCount(0);
