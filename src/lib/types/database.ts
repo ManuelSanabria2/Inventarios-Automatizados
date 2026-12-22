@@ -550,6 +550,7 @@ export type Database = {
           original_filename: string;
           processing_requested_at: string | null;
           quality_notes: Json | null;
+          replaced_by: string | null;
           review_version: number;
           sheet_date: string | null;
           status: string;
@@ -582,6 +583,7 @@ export type Database = {
           original_filename: string;
           processing_requested_at?: string | null;
           quality_notes?: Json | null;
+          replaced_by?: string | null;
           review_version?: number;
           sheet_date?: string | null;
           status?: string;
@@ -613,6 +615,7 @@ export type Database = {
           original_filename?: string;
           processing_requested_at?: string | null;
           quality_notes?: Json | null;
+          replaced_by?: string | null;
           review_version?: number;
           sheet_date?: string | null;
           status?: string;
@@ -624,6 +627,20 @@ export type Database = {
           voided_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "replacement_same_org";
+            columns: ["org_id", "replaced_by"];
+            isOneToOne: false;
+            referencedRelation: "sheet_overview";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "replacement_same_org";
+            columns: ["org_id", "replaced_by"];
+            isOneToOne: false;
+            referencedRelation: "sheets";
+            referencedColumns: ["org_id", "id"];
+          },
           {
             foreignKeyName: "sheets_org_id_fkey";
             columns: ["org_id"];
@@ -968,6 +985,9 @@ export type Database = {
           org_id: string;
           original_filename: string;
           processing_requested_at: string | null;
+          reading_issue: string | null;
+          replaced_by: string | null;
+          review_version: number;
           sheet_date: string | null;
           status: string;
           storage_path: string;
@@ -975,6 +995,20 @@ export type Database = {
         };
         ComputedFields: never;
         Relationships: [
+          {
+            foreignKeyName: "replacement_same_org";
+            columns: ["org_id", "replaced_by"];
+            isOneToOne: false;
+            referencedRelation: "sheet_overview";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "replacement_same_org";
+            columns: ["org_id", "replaced_by"];
+            isOneToOne: false;
+            referencedRelation: "sheets";
+            referencedColumns: ["org_id", "id"];
+          },
           {
             foreignKeyName: "sheets_org_id_fkey";
             columns: ["org_id"];
@@ -1166,6 +1200,19 @@ export type Database = {
         };
         Returns: Json;
       };
+      replace_uploaded_sheet: {
+        Args: {
+          p_allow_duplicate: boolean;
+          p_filename: string;
+          p_hash: string;
+          p_id: string;
+          p_mime: string;
+          p_previous: string;
+          p_size: number;
+          p_version: number;
+        };
+        Returns: Json;
+      };
       return_material: {
         Args: {
           p_installation_id?: string;
@@ -1216,6 +1263,7 @@ export type Database = {
           unit: string;
         }[];
       };
+      sheet_activity: { Args: { p_watched: string[] }; Returns: Json };
       sheet_matching_context: {
         Args: {
           p_codes: string[];
