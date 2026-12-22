@@ -22,6 +22,7 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54590",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-public-test",
       GEMINI_API_KEY: "local-test-only",
+      INVENTORY_TEST_EXTRACTION: "playwright",
       SITE_URL: baseURL,
       NEXT_TELEMETRY_DISABLED: "1",
     },

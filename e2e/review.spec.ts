@@ -1,3 +1,4 @@
+import { utils, write } from "xlsx";
 import { test, expect } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -21,7 +22,53 @@ let org: string;
 let rejectSave = false;
 let photo: Buffer;
 const pdf = readFileSync("eval/examples/hoja-1.pdf");
+const uploads = new Map<string, { bytes: Buffer; mime: string }>();
 const rpc: Record<string, string[]> = {
+  catalog_existing_codes: ["p_codes"],
+  import_catalog: ["p_rows"],
+  stock_import_materials: ["p_codes"],
+  import_stock_batch: [
+    "p_import_id",
+    "p_reference",
+    "p_file_hash",
+    "p_plan_hash",
+    "p_batch",
+    "p_total",
+    "p_items",
+  ],
+  transfer_stock: ["p_technician_id"],
+  assign_material: [
+    "p_technician_id",
+    "p_installation_id",
+    "p_items",
+    "p_reason",
+    "p_reference",
+  ],
+  register_uploaded_sheet: [
+    "p_id",
+    "p_technician",
+    "p_filename",
+    "p_mime",
+    "p_size",
+    "p_hash",
+    "p_allow_duplicate",
+    "p_installation",
+    "p_date",
+  ],
+  replace_uploaded_sheet: [
+    "p_previous",
+    "p_version",
+    "p_id",
+    "p_filename",
+    "p_mime",
+    "p_size",
+    "p_hash",
+    "p_allow_duplicate",
+  ],
+  start_sheet_extraction: ["p_id", "p_model"],
+  sheet_matching_context: ["p_id", "p_started_at", "p_texts", "p_codes"],
+  finish_sheet_extraction: ["p_id", "p_started_at", "p_result"],
+  sheet_activity: ["p_watched"],
   sheet_review_context: ["p_id"],
   review_inputs: ["p_id", "p_header", "p_catalog"],
   save_sheet_review: ["p_id", "p_version", "p_request", "p_draft", "p_discard"],
@@ -38,11 +85,72 @@ const rpc: Record<string, string[]> = {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url!, "http://127.0.0.1");
   const name = url.pathname.split("/").pop()!;
+  res.setHeader("Access-Control-Allow-Origin", "http://127.0.0.1:3348");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "apikey,authorization,content-type,x-upsert"
+  );
+  res.setHeader("Access-Control-Allow-Methods", "POST,GET,OPTIONS");
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  async function readBody() {
+    const parts: Buffer[] = [];
+    for await (const part of req) parts.push(Buffer.from(part));
+    return Buffer.concat(parts);
+  }
   const json = (value: unknown, status = 200) => {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(value));
   };
   try {
+    if (name === "token" && url.searchParams.get("grant_type") === "password") {
+      const input = JSON.parse((await readBody()).toString());
+      if (input.email !== user.email || input.password !== "Prueba-local-73")
+        return json({ error_code: "invalid_credentials" }, 400);
+      return json({
+        access_token: "test.jwt.local",
+        refresh_token: "test",
+        expires_in: 3600,
+        token_type: "bearer",
+        user,
+      });
+    }
+    if (url.pathname === "/storage/v1/object/sign/sheet-files") return json([]);
+    const key = url.pathname.split("/sheet-files/")[1];
+    if (key && url.pathname.startsWith("/storage/v1/object/")) {
+      if (
+        req.method === "POST" &&
+        url.pathname.startsWith("/storage/v1/object/sheet-files/")
+      ) {
+        if (uploads.has(key)) return json({ error: "Duplicate" }, 409);
+        const bytes = await readBody();
+        await db.query(
+          "insert into storage.objects(bucket_id,name) values('sheet-files',$1)",
+          [key]
+        );
+        uploads.set(key, { bytes, mime: req.headers["content-type"]! });
+        return json({ Key: key });
+      }
+      const file = uploads.get(key);
+      if (file) {
+        if (url.pathname.includes("/info/"))
+          return json({
+            size: file.bytes.length,
+            contentType: file.mime,
+            metadata: { size: file.bytes.length, mimetype: file.mime },
+          });
+        if (req.method === "POST" && url.pathname.includes("/sign/"))
+          return json({
+            signedURL: "/object/sign/sheet-files/" + key + "?token=test",
+          });
+        res.writeHead(200, { "content-type": file.mime });
+        res.end(file.bytes);
+        return;
+      }
+    }
     if (url.pathname === "/storage/v1/object/sign/original.pdf") {
       res.writeHead(200, {
         "content-type": "application/pdf",
@@ -80,6 +188,9 @@ const server = createServer(async (req, res) => {
       [
         "sheet_consumption_summary",
         "org_settings",
+        "organizations",
+        "stock_imports",
+        "installation_activity",
         "technician_overview",
         "installations",
         "sheets",
@@ -91,6 +202,30 @@ const server = createServer(async (req, res) => {
         name === "movement_history" || name === "sheet_consumption_summary"
           ? "sheet_id"
           : "id";
+      if (name === "sheets" && url.searchParams.has("file_hash")) {
+        const { rows } = await db.query(
+          "select id from sheets where file_hash=$1 and id<>$2 order by created_at limit 1",
+          [
+            url.searchParams.get("file_hash")?.slice(3),
+            url.searchParams.get("id")?.slice(4),
+          ]
+        );
+        return json(rows);
+      }
+      if (name === "sheet_overview" && !url.searchParams.has("id")) {
+        const states = url.searchParams.get("status")?.slice(4, -1).split(",");
+        const { rows } = await db.query<{ item: unknown }>(
+          "select to_jsonb(s) item from sheet_overview s" +
+            (states ? " where status=any($1::text[])" : "") +
+            " order by created_at desc",
+          states ? [states] : []
+        );
+        res.setHeader(
+          "content-range",
+          "0-" + Math.max(0, rows.length - 1) + "/" + rows.length
+        );
+        return json(rows.map((r) => r.item));
+      }
       const key = url.searchParams.get(field)?.slice(3);
       const { rows } = await db.query(
         "select * from public." + name + (key ? " where " + field + "=$1" : ""),
@@ -100,29 +235,52 @@ const server = createServer(async (req, res) => {
         req.headers.accept?.includes("vnd.pgrst.object") ? rows[0] : rows
       );
     }
-    if (!Object.hasOwn(rpc, name)) return json([], 404);
+    if (!Object.hasOwn(rpc, name)) {
+      console.warn("Ruta de prueba pendiente", name);
+      return json([], 404);
+    }
     if (name === "save_sheet_review" && rejectSave) {
       rejectSave = false;
       return json({ message: "OFFLINE" }, 400);
     }
-    let body = "";
-    for await (const part of req) body += part;
-    const params = JSON.parse(body);
+    const params = JSON.parse((await readBody()).toString());
     const args = rpc[name]!;
-    const values = args.map((key) =>
-      typeof params[key] === "object"
-        ? JSON.stringify(params[key])
-        : params[key]
-    );
+    const values = args.map((key) => {
+      const value = params[key] ?? null;
+      if (["p_codes", "p_texts", "p_watched"].includes(key)) return value;
+      return value !== null && typeof value === "object"
+        ? JSON.stringify(value)
+        : value;
+    });
+    const fn =
+      "public." +
+      name +
+      "(" +
+      args.map((_, i) => "$" + (i + 1)).join(",") +
+      ")";
+    const table = [
+      "transfer_stock",
+      "stock_import_materials",
+      "start_sheet_extraction",
+    ].includes(name);
+    if (name === "finish_sheet_extraction")
+      await new Promise((resolve) => setTimeout(resolve, 1800));
     const { rows } = await db.query<{ result: unknown }>(
-      "select public." +
-        name +
-        "(" +
-        args.map((_, i) => "$" + (i + 1)).join(",") +
-        ") as result",
+      table
+        ? "select coalesce(jsonb_agg(x),'[]'::jsonb) as result from " +
+            fn +
+            " x"
+        : "select " + fn + " as result",
       values
     );
-    return json(rows[0]?.result);
+    const result = rows[0]?.result;
+    return json(
+      table &&
+        Array.isArray(result) &&
+        req.headers.accept?.includes("vnd.pgrst.object")
+        ? result[0]
+        : result
+    );
   } catch (error) {
     return json(
       { message: error instanceof Error ? error.message : "ERROR" },
@@ -424,4 +582,189 @@ test("foto, zoom, edición manual con teclado y descarte sin consumo", async ({
       ])
     ).rows
   ).toHaveLength(0);
+});
+
+test("recorrido completo con extracción fija y saldo verificado", async ({
+  page,
+}) => {
+  test.setTimeout(210000);
+  page.setDefaultNavigationTimeout(45000);
+  page.setDefaultTimeout(12000);
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByLabel("Correo electrónico").fill(user.email);
+  await page.locator('input[name="password"]').fill("Prueba-local-73");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page.getByText("Hola, Ana")).toBeVisible();
+  function workbook(name: string, rows: (string | number)[][]) {
+    const book = utils.book_new();
+    utils.book_append_sheet(book, utils.aoa_to_sheet(rows), "Datos");
+    return {
+      name,
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: Buffer.from(write(book, { bookType: "xlsx", type: "array" })),
+    };
+  }
+  async function visit(route: string) {
+    await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith("/api/sheets/activity") && r.ok(),
+        { timeout: 45000 }
+      ),
+      page.goto(route, { waitUntil: "load" }),
+    ]);
+  }
+  await visit("/materials/import");
+  await page.locator("input[type=file]:enabled").setInputFiles(
+    workbook("catalogo.xlsx", [
+      ["Código", "Nombre", "Unidad"],
+      ["G73", "Manguera de gas", "m"],
+    ])
+  );
+  await page
+    .getByRole("button", { name: "Importar", exact: true })
+    .click({ timeout: 12000 });
+  await expect(page.getByText("Importación finalizada")).toBeVisible();
+  await visit("/inventory/import");
+  await expect(page.locator("input[type=file]")).toBeEnabled();
+  await page.locator('input[name="reference"]').fill("Remisión 73");
+  await page.locator("input[type=file]:enabled").setInputFiles(
+    workbook("ingreso.xlsx", [
+      ["Código", "Cantidad"],
+      ["G73", 10],
+    ])
+  );
+  await page
+    .getByRole("button", { name: "Importar", exact: true })
+    .click({ timeout: 12000 });
+  await expect(page.getByText("Ingreso registrado")).toBeVisible();
+  async function pickTech() {
+    await page.getByLabel(/^Técnico/).click({ timeout: 9500 });
+    await page.getByRole("option", { name: /Ana Gómez/ }).click();
+  }
+  await visit("/inventory/assign");
+  await pickTech();
+  await page.getByLabel("Buscar material").fill("G73");
+  await page
+    .getByRole("button", { name: "Agregar", exact: true })
+    .click({ timeout: 9000 });
+  await page.getByLabel("Cantidad de G73").fill("6");
+  await page.getByRole("button", { name: "Revisar asignación" }).click();
+  await page.getByRole("button", { name: "Confirmar asignación" }).click();
+  await expect(page.getByText("Asignación registrada")).toBeVisible();
+  await visit("/sheets/new");
+  await pickTech();
+  await page
+    .locator("input[multiple]")
+    .setInputFiles("eval/examples/hoja-1.pdf");
+  await page
+    .getByRole("button", { name: "Subir 1 hoja" })
+    .click({ timeout: 15000 });
+  const open = page.getByRole("link", { name: /Hoja lista para revisar/ });
+  await expect(open).toBeVisible({ timeout: 20000 });
+  const readyCount = (
+    await db.query<{ n: number }>(
+      "select count(*)::int n from sheets where status='ready_for_review'"
+    )
+  ).rows[0]!.n;
+  await expect(
+    page
+      .getByRole("navigation", { name: "Navegación inferior" })
+      .getByLabel(/por revisar/)
+  ).toHaveText(String(readyCount));
+  await expect(
+    page.getByRole("link", { name: /Por revisar.*hoja-1[.]pdf/ })
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/hoja-lista.png" });
+  await open.click();
+  await expect(page.getByText(/La foto parece borrosa/)).toBeVisible();
+  await expect(page.getByLabel("Material", { exact: true })).toContainText(
+    "G73"
+  );
+  await page.getByLabel("Cantidad", { exact: true }).fill("3");
+  await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Confirmar consumo" })
+    .click({ timeout: 8000 });
+  await page.getByRole("button", { name: "Sí, confirmar" }).click();
+  await expect(page.getByText("Consumo confirmado")).toBeVisible();
+  await expect(page.getByText("3 m", { exact: true })).toHaveCount(2);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Navegación inferior" })
+      .getByLabel(/por revisar/)
+  ).toHaveText(String(readyCount - 1));
+  await page.goto("/technicians/" + tech);
+  await expect(page.getByText("G73 · Manguera de gas")).toBeVisible();
+  await expect(page.getByText("3 m", { exact: true })).toBeVisible();
+  expect(
+    (
+      await db.query(
+        "select w.kind,b.balance::int balance from stock_balances b join warehouses w on w.id=b.warehouse_id join materials m on m.id=b.material_id where m.code='G73' order by w.kind"
+      )
+    ).rows
+  ).toEqual([
+    { kind: "main", balance: 4 },
+    { kind: "technician", balance: 3 },
+  ]);
+});
+
+test("recupera una hoja sin líneas y reemplaza una lectura fallida tras un corte", async ({
+  page,
+}) => {
+  test.setTimeout(100000);
+  await page.goto("/sheets/" + nextId + "/review");
+  await expect(page.getByText(/No se encontraron ítems/)).toBeVisible();
+  await page.getByRole("button", { name: "Agregar línea" }).first().click();
+  await page.getByLabel("Cantidad", { exact: true }).fill("1,5");
+  await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Cantidad", { exact: true })).toHaveValue("1,5");
+  const previous = crypto.randomUUID();
+  await db.query(
+    "insert into sheets(id,org_id,technician_id,storage_path,original_filename,mime_type,file_size,file_hash,status,extraction_error) values($1,$2,$3,'fallida.pdf','fallida.pdf','application/pdf',2,'fallida','failed','Se agotó la cuota de lectura. Intenta más tarde.')",
+    [previous, org, tech]
+  );
+  await page.goto("/sheets/" + previous);
+  await expect(page.getByText(/Se agotó la cuota/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Reintentar", exact: true })
+  ).toBeVisible();
+  let interrupted = false;
+  await page.route(
+    "**/storage/v1/object/sheet-files/**/original.pdf",
+    async (route) => {
+      if (route.request().method() === "POST" && !interrupted) {
+        interrupted = true;
+        await route.abort("internetdisconnected");
+      } else await route.continue();
+    }
+  );
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Volver a subir" }).click();
+  await (await chooser).setFiles("eval/examples/hoja-2.pdf");
+  await expect(page.getByText(/Reintentando la subida/)).toBeVisible();
+  expect(interrupted).toBe(true);
+  expect(
+    (await db.query("select status from sheets where id=$1", [previous])).rows
+  ).toEqual([{ status: "failed" }]);
+  const link = page.getByRole("link", { name: /Hoja lista para revisar/ });
+  await expect(link).toBeVisible({ timeout: 20000 });
+  const { rows } = await db.query<{ status: string; replaced_by: string }>(
+    "select status,replaced_by from sheets where id=$1",
+    [previous]
+  );
+  expect(rows[0]?.status).toBe("discarded");
+  await expect(link).toHaveAttribute(
+    "href",
+    "/sheets/" + rows[0]?.replaced_by + "/review"
+  );
+  expect(
+    (
+      await db.query(
+        "select id from sheets where original_filename='hoja-2.pdf'"
+      )
+    ).rows
+  ).toHaveLength(1);
 });

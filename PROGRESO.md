@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual** · 7.2 completada en local. La revisión permite confirmar consumos, consultar saldos y alertas históricas y anular con motivo. Quedan pendientes la prueba en teléfono con Supabase real y la medición de la extracción con hojas del cliente.
+- **Fase actual** · 7.3 completada en local. El recorrido desde el acceso hasta la bodega del técnico ya tiene pruebas móviles de extremo a extremo con extracción simulada. Quedan pendientes la prueba en teléfono con Supabase real y la medición de la extracción con hojas del cliente.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -390,3 +390,26 @@ La prueba contrasta estos cálculos con el libro y `stock_balances`. Hay dos con
 - Pasaron las 513 pruebas de Vitest, los dos recorridos de Playwright, ESLint, TypeScript y la compilación de producción con configuración de prueba.
 - [Pruebas de servidor](<src/app/(app)/sheets/[id]/actions.test.ts>) y [Playwright](e2e/review.spec.ts). A 360 px se reconoció el error, se autorizó por separado el saldo negativo y se confirmó desde dos pestañas. El resultado mostró −1 m y 0 und. La segunda pestaña abrió el detalle ya confirmado. La anulación devolvió 4 m y 2 und y mantuvo visible la alerta original.
 - **Antes de producción.** Aplicar la migración con la versión compatible de la aplicación. Revisar en Supabase los permisos de las funciones y probar con dos cuentas de empresas diferentes. La aplicación recalcula las 13 alertas. PostgreSQL verifica líneas, alias y faltantes, pero no vuelve a ejecutar el motor TypeScript. Un usuario autenticado con acceso directo a la RPC pública puede aportar los textos de su propio registro de alertas. Evaluar esa frontera de confianza si se necesita acreditar el origen del registro fuera de la aplicación. Probar en teléfono con una hoja autorizada, repetir el cálculo de cuatro líneas y comprobar los movimientos al anular.
+
+## Fase 7.3 · Estados en vivo y recuperación de fallos
+
+### Actualización y avisos
+
+- Se eligió el sondeo cada cuatro segundos. Así se puede comprobar el umbral de cinco minutos de una hoja atascada aunque no llegue una escritura nueva. Funciona con las políticas existentes de Supabase y evita configurar publicaciones o reconexiones de Realtime.
+- [La aplicación](src/components/domain/sheet-activity.tsx) consulta [la ruta de actividad](src/app/api/sheets/activity/route.ts) al entrar o cambiar de pantalla. Sigue consultando en `/sheets` y mientras haya trabajo pendiente. Suspende las consultas con la pestaña oculta y las reanuda al volver o recuperar la red. Espera a terminar una consulta antes de programar otra. Si falla, conserva el último conteo, muestra un aviso y permite reintentar.
+- `sheet_activity` lee la organización de la sesión con RLS. La insignia incluye todas las hojas por revisar de la empresa, con independencia de filtros y paginación. La interfaz sigue los identificadores de subidas y reintentos. El aviso de lectura completada enlaza directamente a la revisión. El aviso de fallo lleva al detalle con las acciones disponibles.
+
+### Recuperación
+
+- Las subidas reintentan con espera creciente y conservan su UUID. Si queda un original registrado sin procesar, se puede iniciar la lectura desde el listado o el detalle. Una lectura fallida o atascada permite reintentar o cambiar el archivo. Los mensajes distinguen cuota, tiempo de espera, servicio no disponible y problemas de lectura.
+- La revisión muestra las señales de imagen borrosa, recortada o rotada. Si todas las líneas son ilegibles se ofrece corregirlas a mano. Si no hay líneas, se puede agregar la primera manualmente y guardarla como borrador.
+- [Volver a subir](<src/app/(app)/sheets/reupload.tsx>) abre el selector y procesa el archivo elegido sin pedir un segundo envío. La [migración 19](supabase/migrations/20261219001900_sheet_activity.sql) bloquea la hoja y verifica versión, organización y estado. Guarda el nuevo registro con el mismo encabezado y descarta el anterior en la misma transacción. Conserva el vínculo `replaced_by` para recuperar una respuesta perdida. Cancelar o fallar antes del registro conserva la hoja original. Un archivo que ya pertenece a otra hoja activa exige una decisión explícita. La operación no genera movimientos.
+- La subida binaria a Storage precede a la transacción SQL. Si se abandona el proceso antes de registrar el archivo, puede quedar un objeto sin hoja. Revisar esos objetos antes de definir una política de limpieza. Si el técnico ya no es elegible o la instalación se cerró, se puede usar «Subir hojas» con un encabezado actualizado.
+
+### Evidencia local
+
+- [Playwright](e2e/review.spec.ts) a 360 × 800. Inicio de sesión desde el formulario, catálogo e ingreso mediante dos archivos XLSX, asignación de 6 m de los 10 m ingresados, carga de un PDF, aviso de lectura, revisión y confirmación. La lectura fija indica 2 m y el usuario corrige a 3 m. La pantalla del técnico muestra 3 m. En `stock_balances` se verifican 4 m en la principal y 3 m en la bodega del técnico. La insignia coincide con la consulta de pendientes y baja en uno al confirmar.
+- Se verificó que una hoja sin ítems admite una línea manual con coma decimal y la conserva al recargar. En otra hoja se interrumpió la primera subida del reemplazo. La anterior siguió en estado fallido hasta el registro de la nueva. Solo se creó una hoja de reemplazo. Los otros recorridos cubren dos pestañas, reintento de guardado, saldo negativo, anulación, foto y descarte.
+- Los selectores de Excel esperan a que React conecte el formulario. Las pantallas del recorrido tienen estados de carga y una pestaña con un conflicto de versión deja de reenviar el borrador al cerrarse. [Pruebas SQL](supabase/tests/sheet_activity.sql) en PostgreSQL 17.12 local para aislamiento, contador, lecturas atascadas y sustitución segura. Pasaron los 19 archivos SQL y los ocho controles de verificación.
+- Pasaron los cuatro recorridos de Playwright, las 527 pruebas de Vitest, ESLint, TypeScript y la compilación local de producción. Se ejecutaron por separado para evitar que dos bases temporales compitieran por recursos.
+- La variable de prueba de [Playwright](playwright.config.ts) habilita la [respuesta fija](e2e/extraction.json) únicamente fuera de producción y Vercel, con Supabase apuntando a `http://127.0.0.1:54590`. El archivo pasa por Zod, el matching y las validaciones normales. Auth, Storage y el transporte de Supabase se simulan. PGlite ejecuta las migraciones y las funciones SQL reales. Pendiente repetir en teléfono físico con Supabase, red móvil y Gemini reales.

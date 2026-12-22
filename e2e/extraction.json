@@ -1,0 +1,26 @@
+{
+  "header": {
+    "technician_name": "Ana",
+    "installation_reference": null,
+    "date_text": null,
+    "notes": null
+  },
+  "lines": [
+    {
+      "page": 1,
+      "row": 1,
+      "description": "Manguera de gas",
+      "quantity_text": "2",
+      "quantity": 2,
+      "unit": "m",
+      "confidence": 0.99,
+      "legibility": "clear"
+    }
+  ],
+  "sheet_quality": {
+    "blurry": true,
+    "rotated": false,
+    "cropped": false,
+    "comments": null
+  }
+}

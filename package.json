@@ -9,6 +9,7 @@
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test --workers=1",
     "test:review": "playwright test e2e/review.spec.ts --workers=1",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

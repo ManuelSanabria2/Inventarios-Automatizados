@@ -49,6 +49,7 @@ beforeEach(() => {
   generateContent.mockReset();
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
@@ -138,4 +139,25 @@ it.each([
       lines: [{ ...valid.lines[0], ...patch }],
     }).success
   ).toBe(false);
+});
+
+it("solo simula la extracción para la base local de Playwright", async () => {
+  vi.stubEnv("INVENTORY_TEST_EXTRACTION", "playwright");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54590");
+  vi.stubEnv("VERCEL", undefined);
+  expect((await extractSheet(input)).lines[0]?.description).toBe(
+    "Manguera de gas"
+  );
+  expect(generateContent).not.toHaveBeenCalled();
+});
+it.each([
+  ["production", "http://127.0.0.1:54590"],
+  ["test", "https://proyecto.example"],
+])("ignora el archivo de prueba en %s con %s", async (mode, url) => {
+  vi.stubEnv("NODE_ENV", mode);
+  vi.stubEnv("INVENTORY_TEST_EXTRACTION", "playwright");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", url);
+  generateContent.mockResolvedValue(answer);
+  expect(await extractSheet(input)).toEqual(valid);
+  expect(generateContent).toHaveBeenCalledOnce();
 });

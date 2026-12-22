@@ -46,6 +46,15 @@ export async function extractSheet({
   bytes: Uint8Array;
   mimeType: string;
 }): Promise<Extraction> {
+  if (
+    process.env.NODE_ENV !== "production" &&
+    !process.env.VERCEL &&
+    process.env.INVENTORY_TEST_EXTRACTION === "playwright" &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54590"
+  ) {
+    const fixture = await import("../../../e2e/extraction.json");
+    return extractionSchema.parse(fixture.default);
+  }
   const { GEMINI_API_KEY, GEMINI_MODEL } = getGeminiEnv();
   const controller = new AbortController();
   // El límite es compartido por la lectura y su posible reparación.
