@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 6.2 Dependencias configurables entre materiales. Falta medir la calidad con hojas reales.
+- **Fase actual** · Revisión completada hasta 6.2. El siguiente trabajo es 6.3. Falta medir la calidad con hojas reales.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -83,12 +83,12 @@ Bitácora del proyecto `inv-contratista`.
 
 Migración `supabase/migrations/20261219000200_ledger.sql` y pruebas en `supabase/tests/ledger.sql`.
 
-| Función | Garantías |
-| --- | --- |
-| `post_stock_in` | Abona cantidades positivas a la principal y conserva la referencia. |
+| Función           | Garantías                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `post_stock_in`   | Abona cantidades positivas a la principal y conserva la referencia.                                                                                     |
 | `assign_material` | Exige técnico e instalación de la organización. Verifica existencias en la principal y registra salida y entrada al técnico con un UUID común por ítem. |
-| `return_material` | Comprueba el saldo del técnico y devuelve a la principal mediante dos movimientos opuestos por ítem. |
-| `adjust_stock` | Exige bodega propia, motivo con contenido y variación distinta de cero. Rechaza un saldo final negativo. |
+| `return_material` | Comprueba el saldo del técnico y devuelve a la principal mediante dos movimientos opuestos por ítem.                                                    |
+| `adjust_stock`    | Exige bodega propia, motivo con contenido y variación distinta de cero. Rechaza un saldo final negativo.                                                |
 
 Las cuatro RPC usan SECURITY DEFINER con ruta fija. El auxiliar compartido tiene ejecución revocada a clientes, obtiene la organización de `current_org_id()` y rechaza perfiles ausentes con `NOT_AUTHENTICATED`. Solo admite materiales activos propios. Cada respuesta incluye operación, número de ítems y filas, bodega inicial y destino cuando aplica. Las cantidades se redondean a tres decimales antes de validar el saldo.
 
@@ -213,14 +213,14 @@ Se añadieron las páginas de acceso en `src/app/(auth)`, el retorno de correo e
 
 Se siguió un material en Chrome y en `supabase/tests/inventory.sql`. Los saldos esperados en metros se calcularon a mano.
 
-| Operación | Principal | Técnico |
-| --- | ---: | ---: |
-| Ingreso de 10 | 10 | 0 |
-| Entrega de 6 para Torre A | 4 | 6 |
-| Devolución de 1 para Torre A | 5 | 5 |
-| Hoja autorizada por 7 | 5 | −2 |
-| Ajuste del técnico por +3, Conteo físico | 5 | 1 |
-| Ajuste principal por −1,5, Tubo dañado | 3,5 | 1 |
+| Operación                                | Principal | Técnico |
+| ---------------------------------------- | --------: | ------: |
+| Ingreso de 10                            |        10 |       0 |
+| Entrega de 6 para Torre A                |         4 |       6 |
+| Devolución de 1 para Torre A             |         5 |       5 |
+| Hoja autorizada por 7                    |         5 |      −2 |
+| Ajuste del técnico por +3, Conteo físico |         5 |       1 |
+| Ajuste principal por −1,5, Tubo dañado   |       3,5 |       1 |
 
 La interfaz mostró los saldos finales y la alerta de −2. La obra registró 6 asignados, 1 devuelto y 7 consumidos. En SQL se anuló después la hoja y se verificaron 0 consumidos y 8 en la bodega del técnico. En Chrome se intercaló un ingreso de 1 antes de confirmar la resta. Se rechazó la confirmación obsoleta, se compensó ese ingreso de prueba y se volvió a revisar antes de restar. También se probaron el motivo insuficiente, el ajuste que aún dejaría deuda, los filtros combinados, la segunda página y el enlace a la hoja.
 
@@ -285,3 +285,25 @@ La interfaz mostró los saldos finales y la alerta de −2. La obra registró 6 
 - Pasaron lint, TypeScript, compilación y 367 pruebas Vitest, incluidas 44 de reglas, validación y vista previa. Pasaron los 15 archivos SQL en PostgreSQL 17 desde cero. [Pruebas SQL de reglas](supabase/tests/material_rules.sql) cubre aislamiento, duplicados, cantidades, autorreferencias, cambios de estado y eliminación sin movimientos.
 - Verificación en Chrome de 360 y 1260 px con la aplicación compilada, PostgreSQL local y servicios de Supabase simulados. Se creó la regla T de P a P con 1 m de manguera de 1/2, se agregó el faltante, se rechazó el duplicado y se modificó la regla a 1,25 m por unidad de Conexiones. Dos unidades exigieron 2,5 m. Tras recargar se comprobaron el mensaje, la severidad, los cambios de estado, la cancelación y la eliminación confirmada.
 - Pendiente revisión humana del motor, de la migración y de esos ejemplos con las unidades y categorías reales del contratista. La activación de estos avisos durante la revisión de hojas corresponde a la integración del motor de validaciones. Esta entrega se limita a la administración y prueba de las reglas.
+
+## Revisión previa a 6.3
+
+### Cambios y garantías
+
+- Graphify permitió seguir las dependencias de sesión, catálogo, extracción y reglas. Los puntos con más conexiones fueron `requireUser`, `createClient` y `AppShell`. El mapa local está en `graphify-out/graph.html` y el informe en `graphify-out/GRAPH_REPORT.md`. Se excluyen de Git, Prettier y Vercel. El grafo agrupa relaciones repetidas y algunos scripts SQL aparecen solo como archivos. Para comprobar su comportamiento se ejecutaron las pruebas.
+- [Resolución de materiales](src/lib/domain/matching.ts). Antes, en `PVC20mm` se perdía la medida y en `T1/8` se podía leer solo el denominador. Se conservan las medidas pegadas al nombre y la abreviatura `plg`. Un alias de `T1/8` que apunta a `T3/8` queda sin asignar con `DIMENSION_MISMATCH` y puntaje máximo de 0,60. El código `ABC123` por sí solo no aporta una medida. No se cambió la normalización compartida con SQL.
+- [Reglas](src/lib/domain/rules-engine.ts). Las cantidades de entrada siguen limitadas a tres decimales. La comparación del producto se hace en millonésimas antes de redondear. Con 2,001 unidades y factor 0,5 se requieren 1,0005. Si hay 1, la diferencia cae exactamente en la tolerancia de 0,0005 y se evita una falsa alerta. La vista previa y el motor siguen compartiendo el cálculo.
+- [Paginación](src/lib/read-pages.ts) y [controles](src/components/domain/pagination.tsx) compartidos por catálogo, inventario, movimientos y hojas. Si una página posterior a la primera queda vacía o recibe HTTP 416 con `PGRST103`, se vuelve a la primera preservando los filtros. Los errores de acceso siguen siendo errores. Hay un único juego de [accesos de inventario](src/components/domain/inventory-actions.tsx) para las dos listas.
+- Se mantuvo el diseño de la aplicación. Los enlaces y botones de peligro tienen más contraste en modo oscuro. En móvil la búsqueda queda encima del recuento, los códigos se distinguen de los saldos y los avisos de existencias bajas conservan icono, texto y mínimo. Las tablas usan encabezados en español sin forzar mayúsculas. No se añadieron dependencias al proyecto.
+
+### Comprobaciones
+
+- Pasaron `npm run check` con lint, TypeScript y 394 pruebas en 23 archivos, y `npm run build` con valores ficticios. La clave sintética y el nombre de la variable privada no aparecen en los archivos JavaScript estáticos del navegador.
+- [Suite de PostgreSQL en memoria](src/lib/domain/normalize.test.ts). Vitest aplica las migraciones desde cero, verifica la paridad de normalización y ejecuta 14 de los 15 archivos SQL. [sheets.sql](supabase/tests/sheets.sql) comprueba también que un usuario autenticado no puede confirmar ni anular directamente por UPDATE. Los triggers existentes lo impiden. No se editaron migraciones.
+- Pasaron los 15 archivos SQL sobre PostgreSQL 17.12 local con Auth y Storage simulados. [ledger.sql](supabase/tests/ledger.sql) requiere dos conexiones y queda fuera de PGlite. Con 5 unidades disponibles y dos solicitudes de 4, se observó que la segunda esperó el bloqueo de la primera y luego falló por saldo insuficiente. Quedó 1 unidad en la bodega principal.
+- Chrome con Playwright externo y API simulada. Se comprobaron acceso, inventario, catálogo, instalaciones, reglas y hojas a 360 px, además de inventario oscuro a 1140 px. Se probaron el regreso a login sin sesión, la conservación del filtro de búsqueda y la recuperación de páginas fuera de rango. La demostración de extracción generó su informe privado con ejemplos ficticios.
+
+### Revisión humana pendiente
+
+- Probar en el celular del contratista los calibres sin espacio, la tolerancia y las alertas de stock con sus unidades reales. Revisar las funciones y políticas críticas de la sección 14 de INSTRUCCIONES.md antes de operar con datos reales.
+- `npm run mvp:check` indicó cinco pendientes locales. Faltan la URL y la clave pública de Supabase, la clave privada de Gemini, el origen HTTPS de producción y al menos 20 hojas autorizadas con sus transcripciones. Seguir [PUESTA_EN_MARCHA.md](PUESTA_EN_MARCHA.md) para la verificación en Supabase, Gemini y Vercel. La evaluación simulada no permite concluir que la extracción real cumpla los umbrales.

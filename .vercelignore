@@ -4,3 +4,4 @@ eval/reports/
 private/
 .env*
 supabase/.temp/
+graphify-out/
