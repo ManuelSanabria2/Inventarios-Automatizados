@@ -73,7 +73,7 @@ El proyecto está preparado para desplegarse en **Vercel** conectado a **Supabas
      - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
      - `MAX_UPLOAD_MB` (por ejemplo `15`)
      - `GEMINI_API_KEY` (solo servidor; nunca usar prefijo `NEXT_PUBLIC_`)
-     - `GEMINI_MODEL` (por ejemplo `gemini-2.5-flash`)
+     - `GEMINI_MODEL` (por ejemplo `gemini-3.5-flash-lite`)
 
 3. **Conectar el repositorio para vistas previas por rama:**
    - Al importar el repositorio desde GitHub/GitLab/Bitbucket en Vercel, la integración Git queda activa automáticamente: cada push a la rama principal (`main`/`master`) genera un despliegue de producción y cada push o Pull Request en otra rama genera una URL de **Preview Deployment** aislada para probar cambios antes de fusionar.

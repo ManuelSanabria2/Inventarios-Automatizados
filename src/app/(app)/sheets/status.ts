@@ -1,3 +1,14 @@
+export function isStuck(
+  status: string,
+  started: string | null,
+  created: string,
+  now = Date.now()
+) {
+  return (
+    status === "processing" && now - Date.parse(started ?? created) > 5 * 60_000
+  );
+}
+
 const states: Record<string, string> = {
   uploaded: "Subida",
   processing: "Procesando",

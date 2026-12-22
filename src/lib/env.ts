@@ -25,7 +25,7 @@ export const serverEnvSchema = publicEnvSchema.extend({
         error: "GEMINI_MODEL debe ser un nombre de modelo válido.",
       })
       .min(1, "GEMINI_MODEL no puede estar vacío.")
-      .default("gemini-2.5-flash")
+      .default("gemini-3.5-flash-lite")
   ),
 });
 

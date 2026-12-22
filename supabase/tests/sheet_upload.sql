@@ -11,7 +11,6 @@ declare
  first_id uuid:=gen_random_uuid();
  second_id uuid:=gen_random_uuid();
  result jsonb;
- requested timestamptz;
 begin
  insert into auth.users(id) values(actor),(second_actor);
  set local role authenticated;
@@ -40,21 +39,13 @@ begin
  assert (select count(*) from public.sheets)=1;
  result:=public.register_uploaded_sheet(second_id,tech,'otro.png','image/jpeg',10,repeat('a',64),true);
  assert (select count(*) from public.sheet_overview)=2;
- assert public.request_sheet_processing(first_id)='queued';
- select processing_requested_at into requested from public.sheets where id=first_id;
- assert requested is not null;
- assert public.request_sheet_processing(first_id)='queued';
- assert (select processing_requested_at=requested and status='uploaded' from public.sheets where id=first_id);
  update public.sheets set validation_snapshot='{"alerts":[{},{}]}' where id=first_id;
  assert (select alert_count=2 and technician_name='Leo' and installation_code='O1' from public.sheet_overview where id=first_id);
  assert not exists(select from public.inventory_movements);
  perform set_config('request.jwt.claim.sub',second_actor::text,true);
  org:=public.bootstrap_organization('Segunda empresa','Juan');
  assert not exists(select from public.sheet_overview);
- begin
-  perform public.request_sheet_processing(first_id);
-  assert false;
- exception when raise_exception then assert sqlerrm='SHEET_NOT_FOUND'; end;
+ assert (select outcome='NOT_FOUND' from public.start_sheet_extraction(first_id,'prueba'));
  insert into public.technicians(org_id,full_name) values(org,'Lina') returning id into other_tech;
  second_id:=gen_random_uuid();
  insert into storage.objects(bucket_id,name) values('sheet-files',org||'/'||second_id||'/original.pdf');

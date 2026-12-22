@@ -4,7 +4,7 @@ Bitácora del proyecto `inv-contratista`.
 
 ## Estado actual
 
-- **Fase actual:** 5.1 Subida de hojas.
+- **Fase actual:** 5.2 Lectura con Gemini.
 - **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
@@ -241,3 +241,12 @@ La interfaz mostró los saldos finales y la alerta de −2. La obra registró 6 
 - Pasaron lint, TypeScript, 215 pruebas Vitest, compilación y los 12 archivos SQL sobre PostgreSQL 17 con migraciones desde cero. En Chrome a 360 px se usaron archivos sintéticos y servicios locales que simulan Auth, Storage y PostgREST. Una foto JPEG de 3000 × 1800 con orientación EXIF 6 quedó en 1200 × 2000. Se verificaron los bytes del PDF, las rutas y hashes, la carga múltiple, WebP, el rechazo por tipo y tamaño y la confirmación de duplicado.
 - La prueba de Chrome interrumpió la transmisión y simuló respuestas perdidas tras guardar el objeto y tras crear su fila. En otra subida se mantuvo la desconexión hasta mostrar Reintentar. Tras recuperar la red se completó sin duplicar registros. Se verificaron también las pestañas, el recuento de alertas y el acceso al original.
 - Pendiente comprobar en un teléfono real con HTTPS y Supabase configurado. Probar la cámara, un HEIC, un PDF, interrumpir la conexión y verificar tras recuperarla que aparece una sola hoja por archivo salvo duplicados aceptados. La fase 5.2 debe consumir las solicitudes de lectura pendientes.
+
+## 5.2 · Extracción y reintentos
+
+- Se instaló [el SDK oficial de Google](https://ai.google.dev/gemini-api/docs/libraries). El módulo de servidor en `src/lib/ai` usa [generateContent con esquema de respuesta](https://googleapis.github.io/js-genai/release_docs/interfaces/types.GenerateContentConfig.html), temperatura cero y validación estricta. Se desactivaron los reintentos del SDK. Una reparación por JSON inválido comparte el plazo de 50 s. [Google retiró el modelo 2.5 Flash](https://ai.google.dev/gemini-api/docs/deprecations) y redirige ese nombre a `gemini-3.5-flash-lite`, nuevo valor por defecto si falta `GEMINI_MODEL`.
+- La migración `20261219001300_sheet_extraction.sql` sustituye la solicitud en cola de 5.1. La RPC de inicio limita a 20 solicitudes por minuto por usuario en todas las instancias, deriva la organización de la sesión y solo reserva hojas subidas, fallidas o atascadas por más de cinco minutos. Otro intento concurrente recibe 409, otra organización 404. Solo la función puede modificar el contador.
+- El POST de procesamiento devuelve 202 y usa `after` de Next.js. Se eligieron 120 s en [Vercel con Fluid Compute](https://vercel.com/docs/functions/configuring-functions/duration), dentro del límite de 300 s de Hobby. Se reservan 20 s para Storage, 50 para Gemini, 10 para guardar y margen para autenticación y errores. Se verifican ruta, tamaño, tipo, firma y hash antes de enviar el archivo.
+- El cierre comprueba la marca de inicio sin perder microsegundos. Guarda encabezado, calidad, modelo, tiempos y líneas en orden de lectura, preservando página y cantidades literales. Las líneas quedan sin material, en `unmatched`. Un error revierte la escritura completa. No modifica existencias. Los errores se muestran en español y solo se registran su código y tiempo. Si se corta el proceso o falla la base al marcar el error, Hojas permite recuperar la lectura atascada. Las subidas pendientes de 5.1 tienen la acción Iniciar lectura.
+- Pasaron 240 pruebas Vitest, lint, TypeScript, build y 13 archivos SQL sobre PostgreSQL 17 limpio. En Chrome móvil simulado se subió JPEG y PDF, se probó cuota agotada, reintento, recuperación y dos POST simultáneos (202 y 409), con una sola escritura. Se usó el SDK real con transporte simulado y servicios Supabase simulados contra SQL local. La clave sintética, su nombre y el prompt no aparecen en el paquete estático del navegador.
+- Pendiente en entorno real con autorización y credenciales. Probar desde celular, comprobar `sheet_lines` contra el original, comprobar el cierre en caso de error y revisar manualmente la nueva función con privilegios y su aislamiento.

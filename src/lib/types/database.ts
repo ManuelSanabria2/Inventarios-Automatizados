@@ -9,6 +9,33 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      extraction_limits: {
+        Row: {
+          org_id: string;
+          requests: string[];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          org_id: string;
+          requests: string[];
+          user_id: string;
+        };
+        Update: {
+          org_id?: string;
+          requests?: string[];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "extraction_limits_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       installations: {
         Row: {
           address: string | null;
@@ -1020,6 +1047,10 @@ export type Database = {
         Returns: Json;
       };
       current_org_id: { Args: Record<PropertyKey, never>; Returns: string };
+      finish_sheet_extraction: {
+        Args: { p_id: string; p_result: Json; p_started_at: string };
+        Returns: boolean;
+      };
       immutable_unaccent: { Args: { "": string }; Returns: string };
       import_catalog: { Args: { p_rows: Json }; Returns: Json };
       import_stock_batch: {
@@ -1077,7 +1108,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      request_sheet_processing: { Args: { p_id: string }; Returns: string };
       return_material: {
         Args: {
           p_installation_id?: string;
@@ -1112,6 +1142,17 @@ export type Database = {
           min_stock: number;
           name: string;
           unit: string;
+        }[];
+      };
+      start_sheet_extraction: {
+        Args: { p_id: string; p_model: string };
+        Returns: {
+          file_hash: string;
+          file_size: number;
+          mime_type: string;
+          outcome: string;
+          started_at: string;
+          storage_path: string;
         }[];
       };
       stock_import_materials: {

@@ -206,7 +206,8 @@ export function UploadForm({
                 method: "POST",
                 redirect: "error",
               });
-              if (!response.ok)
+              // Si se perdió el 202, el intento anterior ya puede haber terminado.
+              if (!response.ok && response.status !== 409)
                 throw new UploadError(
                   response.status === 429
                     ? "Espera un minuto antes de reintentar la lectura."
@@ -226,7 +227,7 @@ export function UploadForm({
             continue;
           }
           complete.add(id);
-          update({ done: true, progress: 100, message: "En cola" });
+          update({ done: true, progress: 100, message: "Hoja guardada" });
         } catch (e) {
           update({
             message: "",
@@ -240,7 +241,7 @@ export function UploadForm({
         }
       }
       if (queue.every((row) => complete.has(row.id))) {
-        router.replace("/sheets?tab=processing");
+        router.replace("/sheets?tab=all");
         router.refresh();
       }
     } finally {
@@ -437,7 +438,7 @@ export function UploadForm({
           )}
           {queue.some((row) => row.done) && (
             <Link
-              href="/sheets?tab=processing"
+              href="/sheets?tab=all"
               className="inline-flex min-h-11 items-center text-primary"
             >
               Ver hojas guardadas

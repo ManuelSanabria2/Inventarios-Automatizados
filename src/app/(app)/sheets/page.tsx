@@ -10,7 +10,8 @@ import {
 } from "@/lib/domain/materials";
 import { localTime } from "@/lib/domain/inventory";
 import { bucket, thumbnailPath } from "@/lib/domain/sheet-files";
-import { statusLabel } from "./status";
+import { RetryReading } from "./retry";
+import { isStuck, statusLabel } from "./status";
 import { RefreshSheets } from "./refresh";
 const tabs = [
   { id: "review", label: "Por revisar", states: ["ready_for_review"] },
@@ -114,13 +115,23 @@ export default async function Sheets({
           <div className="grid gap-3 lg:grid-cols-2">
             {data.map((row) => {
               const preview = previews.get(thumbnailPath(orgId, row.id));
-              const state = statusLabel(
+              const stuck = isStuck(
                 row.status,
-                row.processing_requested_at
+                row.extraction_started_at,
+                row.created_at
               );
+              const state = stuck
+                ? "⚠ Atascada"
+                : statusLabel(row.status, row.processing_requested_at);
               return (
-                <Link href={"/sheets/" + row.id} key={row.id}>
-                  <Card className="flex h-full items-start gap-3 p-4 hover:border-primary">
+                <Card
+                  key={row.id}
+                  className="space-y-3 p-4 hover:border-primary"
+                >
+                  <Link
+                    href={"/sheets/" + row.id}
+                    className="flex items-start gap-3"
+                  >
                     {preview ? (
                       <Image
                         unoptimized
@@ -139,7 +150,7 @@ export default async function Sheets({
                       <div className="flex flex-wrap gap-1">
                         <Badge
                           variant={
-                            row.status === "failed"
+                            row.status === "failed" || stuck
                               ? "error"
                               : row.status === "confirmed"
                                 ? "ok"
@@ -180,8 +191,29 @@ export default async function Sheets({
                         Subida el {localTime(row.created_at)}
                       </p>
                     </div>
-                  </Card>
-                </Link>
+                  </Link>
+                  {(stuck ||
+                    row.status === "failed" ||
+                    row.status === "uploaded") && (
+                    <div className="space-y-2 border-t border-border-subtle pt-3">
+                      {stuck && (
+                        <p className="text-sm text-error">
+                          La lectura lleva más de cinco minutos. Puedes volver a
+                          intentarlo.
+                        </p>
+                      )}
+                      {row.status === "failed" && (
+                        <p className="text-sm text-error">
+                          {row.extraction_error || "No se pudo leer esta hoja."}
+                        </p>
+                      )}
+                      <RetryReading
+                        id={row.id}
+                        uploaded={row.status === "uploaded"}
+                      />
+                    </div>
+                  )}
+                </Card>
               );
             })}
           </div>

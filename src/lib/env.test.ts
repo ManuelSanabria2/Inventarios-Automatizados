@@ -32,7 +32,7 @@ describe("env validation", () => {
       GEMINI_API_KEY: "gemini-key-placeholder",
       GEMINI_MODEL: undefined,
     });
-    expect(env.GEMINI_MODEL).toBe("gemini-2.5-flash");
+    expect(env.GEMINI_MODEL).toBe("gemini-3.5-flash-lite");
   });
 
   it("names missing GEMINI_API_KEY clearly", async () => {
