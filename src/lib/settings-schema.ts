@@ -22,8 +22,8 @@ const number = z.number({ error: "Escribe un número válido." });
 const threshold = numeric(
   number.min(0, "Usa un valor entre 0 y 1.").max(1, "Usa un valor entre 0 y 1.")
 );
-export const settingsSchema = onboardingSchema
-  .extend({
+export const orgSettingsSchema = z
+  .object({
     match_auto_threshold: threshold,
     match_review_threshold: threshold,
     low_confidence_threshold: threshold,
@@ -39,4 +39,7 @@ export const settingsSchema = onboardingSchema
     path: ["match_auto_threshold"],
     message: "El umbral de asignación automática debe superar al de revisión.",
   });
+export const settingsSchema = orgSettingsSchema.safeExtend(
+  onboardingSchema.shape
+);
 export type SettingsFormData = z.output<typeof settingsSchema>;

@@ -1,6 +1,6 @@
 # Preparar el MVP al terminar las nueve fases
 
-**Estado al cierre de 6.2 · Pendiente de puesta en marcha.** El proyecto funciona en pruebas locales con servicios simulados. Aún no se ha comprobado la lectura de hojas reales ni el despliegue en las cuentas del cliente. Actualizar esta lista al terminar cada fase y repetirla antes de entregar.
+**Estado al cierre de 6.3 · Pendiente de puesta en marcha.** El proyecto funciona en pruebas locales con servicios simulados. Aún no se ha comprobado la lectura de hojas reales ni el despliegue en las cuentas del cliente. Actualizar esta lista al terminar cada fase y repetirla antes de entregar.
 
 **No hace falta una segunda base de datos en Vercel.** Supabase proporciona PostgreSQL, autenticación y almacenamiento privado. Vercel ejecuta Next.js y las rutas del servidor. La ruta de lectura envía el documento a Gemini. GitHub conserva el código. La lectura por sí sola nunca descuenta inventario.
 
@@ -25,12 +25,12 @@ La revisión se basa en [la especificación](INSTRUCCIONES.md), [la bitácora](P
 
 | Tramo           | Disponible hoy                                                                                            | Antes de entregar                                                                                                           |
 | --------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 1 · Datos       | 15 migraciones, 15 tablas de aplicación, RLS, libro de movimientos, funciones de confirmación y anulación | Aplicar también las migraciones futuras. Revisión humana de SQL crítico, permisos y políticas en Supabase real              |
+| 1 · Datos       | 16 migraciones, 15 tablas de aplicación, RLS, libro de movimientos, funciones de confirmación y anulación | Aplicar también las migraciones futuras. Revisión humana de SQL crítico, permisos y políticas en Supabase real              |
 | 2 · Acceso      | Registro, recuperación, organización, ajustes y sesión                                                    | Verificar correos reales, enlaces y cierre del registro público                                                             |
 | 3 · Catálogo    | Materiales, alias e importación de catálogo e ingresos por lotes                                          | Probar con los formatos de la empresa y conciliar duplicados, cantidades y referencias                                      |
 | 4 · Inventario  | Técnicos, obras, transferencias, ajustes, saldos e historial                                              | Conciliar conteo inicial y repetir pruebas de concurrencia y rendimiento en el entorno remoto                               |
 | 5 · Hojas       | Cámara, almacenamiento, extracción, reintentos e informe de evaluación                                    | Pruebas en teléfono, lectura real y decisión de viabilidad basada en resultados                                             |
-| 6 · Detección   | Resolución de materiales y medidas. Reglas configurables con prueba interactiva desde Más                 | Integrar el motor de reglas en las validaciones de hojas, completar la sección 8.3 y la métrica de catálogo                 |
+| 6 · Detección   | Resolución de materiales, reglas configurables, 13 alertas y consulta de revisión por hoja                | Validar umbrales con el contratista, mostrar las alertas en revisión y completar la métrica de catálogo                     |
 | 7 · Revisión    | El detalle permite abrir el original y consultar movimientos. Las funciones SQL ya existen                | Edición con borrador, revisión junto al original, resolución de alertas, confirmación explícita, anulación con motivo       |
 | 8 · Seguimiento | El inicio muestra el saludo y la empresa                                                                  | Completar panel, reportes y exportaciones a Excel                                                                           |
 | 9 · Entrega     | Pruebas unitarias y SQL, verificaciones locales y guía de instalación                                     | Automatizar en `e2e/` el flujo completo móvil, validar seguridad y recuperación, desplegar y obtener aceptación del cliente |

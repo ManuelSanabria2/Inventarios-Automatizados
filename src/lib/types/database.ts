@@ -1156,6 +1156,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      sheet_review_context: { Args: { p_id: string }; Returns: Json };
       start_sheet_extraction: {
         Args: { p_id: string; p_model: string };
         Returns: {
