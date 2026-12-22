@@ -17,19 +17,18 @@ Bitácora del proyecto `inv-contratista`.
 - **Separación `src/lib/env.public.ts` vs `src/lib/env.ts`:** `env.ts` usa `import "server-only"` y valida las variables privadas (`GEMINI_API_KEY`, `GEMINI_MODEL`) junto con las públicas; el código de navegador (`src/lib/supabase/client.ts`) y `middleware.ts` importan únicamente `env.public.ts`, impidiendo que los nombres o esquemas de variables de servidor lleguen al bundle del cliente.
 - **Validación al arranque en `src/instrumentation.ts`:** se valida `getServerEnv()` dentro de `register()` cuando `NEXT_RUNTIME === "nodejs"` y `NEXT_PHASE !== "phase-production-build"`, de modo que `npm run build` pueda ejecutarse sin `.env.local`, mientras que `next dev` / `next start` fallan al arrancar si falta alguna variable requerida.
 - **`src/proxy.ts` en lugar de `src/middleware.ts`:** en Next.js 16.5.3 la convención `middleware.ts` está deprecada y reemplazada por `proxy.ts`. Se mantuvo el helper en `src/lib/supabase/middleware.ts` (según `INSTRUCCIONES.md` sección 5) invocado desde `src/proxy.ts`, usando `setAll(cookiesToSet, headers)` y `supabase.auth.getClaims()` de `@supabase/ssr@0.12.7`.
-- **Verificación de conectividad en `/api/health`:** realiza `GET` a `${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/` con cabecera `apikey` (clave pública) y `createClient()` SSR, evitando crear tablas o usar `service_role`, y oculta detalles internos devolviendo un código genérico en caso de fallo.
+- **Conectividad en `/api/health`**. Comprueba Supabase Auth con la clave pública y sin credenciales privilegiadas. La verificación de base y Storage se realiza por separado.
 - **Nombre de clave pública de Supabase:** se mantiene `NEXT_PUBLIC_SUPABASE_ANON_KEY` conforme a `INSTRUCCIONES.md` sección 13 y `.env.example` (compatible también con la clave publicable de Supabase).
 - **Componentes UI propios sin dependencias pesadas:** en lugar de instalar librerías externas de íconos, primitivas o animaciones, se construyeron componentes accesibles propios en `src/components/ui` con Tailwind CSS v4, SVGs ligeros en `icons.tsx`, objetivos táctiles mínimos de 44 px, tamaño base de 16 px, tokens semánticos claro/oscuro por `prefers-color-scheme`, soporte `env(safe-area-inset-*)` (`viewportFit: "cover"`) y `Badge` con ícono + texto en estados `ok`, `warning` y `error`.
 
 ## Desviaciones
 
 - En Next.js 16.5.3 se usó `src/proxy.ts` (convención vigente) en lugar de `src/middleware.ts` (deprecada) siguiendo las reglas de `AGENTS.md`.
-- Nota documental: `README.md` enlaza a `PROMPT_CHAIN.md` como se solicitó en el prompt inicial, aunque ese archivo aún no existe en la raíz del repositorio.
+- No existe `PROMPT_CHAIN.md` en el repositorio. La guía agrupa las tareas futuras según la especificación disponible.
 
 ## Deuda pendiente
 
-- Crear migraciones SQL iniciales y `supabase/seed.sql` cuando corresponda la fase de base de datos.
-- Proteger rutas privadas en `src/proxy.ts` / `src/lib/supabase/middleware.ts` cuando exista autenticación y pantallas de negocio.
+- Completar la verificación remota y los pendientes de [puesta en marcha](PUESTA_EN_MARCHA.md).
 - Configurar Playwright en `e2e/` cuando corresponda la fase de pruebas extremo a extremo y probar visualmente en celular real tras desplegar en Vercel.
 
 ## Registro por prompt
@@ -64,7 +63,7 @@ Bitácora del proyecto `inv-contratista`.
 - **Qué debe probar el humano a mano:**
   1. Arrancar `npm run dev` sin `.env.local` (o quitando temporalmente `GEMINI_API_KEY` o `NEXT_PUBLIC_SUPABASE_URL`) y confirmar que el arranque falla mostrando el nombre de la variable faltante.
   2. Crear `.env.local` a partir de `.env.example` con las credenciales reales de Supabase y Gemini, ejecutar `npm run dev` y abrir `http://localhost:3000/api/health` verificando `{ "ok": true, "time": "..." }`.
-  3. Enlazar el proyecto remoto con `npx supabase link --project-ref <PROJECT_REF>` y configurar el proyecto en Vercel siguiendo la sección _Despliegue_ de `README.md`.
+  3. Enlazar el proyecto remoto con `npx supabase link <PROJECT_REF>` y configurar el proyecto en Vercel siguiendo la sección _Despliegue_ de `README.md`.
 
 ### Prompt 3 — Base visual mobile-first reutilizable
 
@@ -257,3 +256,10 @@ La interfaz mostró los saldos finales y la alerta de −2. La obra registró 6 
 - Se ignoran las tres carpetas de información privada. Solo se versionan los ejemplos sintéticos. El informe incluye totales por líneas, subtotal de legibles según criterio humano, errores concretos y fallos del servicio. El emparejamiento se hace por descripción, sin usar cantidades. `--catalog` queda reservado para compartir el algoritmo de fase 6.
 - Pasaron lint, TypeScript y 252 pruebas Vitest, incluidas 12 del evaluador. La demostración encontró 5 de 6 líneas y 4 cantidades correctas entre las 5 encontradas, según los errores inyectados. Se probó también la ruta del SDK con dos peticiones interceptadas localmente, sin credenciales de Supabase.
 - No hay mediciones reales, clave ni hojas disponibles. Antes de decidir la viabilidad hay que reunir al menos 20 muestras autorizadas con transcripción. Se propone aprobar solo si el recall y la exactitud de cantidades alcanzan ambos 90 % en las legibles. El propietario debe confirmar estos umbrales.
+
+## Preparación del MVP tras 5.3
+
+- [PUESTA_EN_MARCHA.md](PUESTA_EN_MARCHA.md) reúne el diagnóstico, las decisiones del propietario, las tareas funcionales restantes, el orden de configuración y una prueba de aceptación. El entorno local no está enlazado a servicios reales. No se hicieron despliegues ni cambios remotos.
+- Se corrigieron los comandos de la CLI 3.7.0 en README. La comprobación de salud usa [el endpoint de Auth](https://supabase.com/kb/troubleshooting/how-do-i-check-gotrueapi-version-of-a-supabase-project-lQAnOR) porque [el esquema OpenAPI de la raíz REST dejó de ser accesible con clave pública](https://supabase.com/changelog/42949-breaking-change-removing-access-to-openapi-spec-via-the-anon-key). Se excluyen documentos reales y configuraciones locales de Git y de las cargas de Vercel CLI.
+- `npm run mvp:check` informó cinco pendientes sin credenciales. Se verificó el caso de cero pendientes locales en un directorio de prueba con valores y referencias ficticias. Los siete controles de `scripts/verify-mvp.sql` pasaron con PostgreSQL 17 local y servicios de prueba. El script es de solo lectura y se debe repetir en el proyecto elegido.
+- Pasaron 254 pruebas Vitest, lint, TypeScript y build. El paquete estático del navegador no contiene la clave sintética, su nombre ni el prompt. La prueba de calidad real y la revisión del contratista siguen pendientes.

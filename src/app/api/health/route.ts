@@ -1,23 +1,23 @@
 import { NextResponse } from "next/server";
 import { getPublicEnv } from "@/lib/env.public";
-import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
   try {
     const env = getPublicEnv();
-    await createClient();
 
-    const response = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/`, {
-      method: "GET",
-      headers: {
-        apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
+    const response = await fetch(
+      `${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/health`,
+      {
+        method: "GET",
+        headers: {
+          apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
+      }
+    );
 
-    if (!response.ok) {
+    if (!response.ok || (await response.json()).name !== "GoTrue") {
       return NextResponse.json(
         {
           ok: false,
@@ -31,6 +31,7 @@ export async function GET() {
     return NextResponse.json(
       {
         ok: true,
+        service: "supabase-auth",
         time: new Date().toISOString(),
       },
       { status: 200 }

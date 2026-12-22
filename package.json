@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run lint && npm run typecheck && npm run test",
+    "mvp:check": "node --conditions=react-server --import tsx scripts/check-mvp.ts",
     "eval": "node --conditions=react-server --import tsx scripts/eval-extraction.ts",
     "db:types": "node scripts/db-types.mjs"
   },

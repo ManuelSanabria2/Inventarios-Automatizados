@@ -48,11 +48,11 @@ Configura `GEMINI_API_KEY` y opcionalmente `GEMINI_MODEL` en `.env.local` o en e
 
 Abre el Markdown más reciente de `eval/reports/`, nombrado por fecha y hora UTC. Contiene texto sensible. No lo publiques ni lo envíes por Git. Si aparece **ejecución incompleta**, resuelve la causa y repite la corrida. Se cuentan las líneas esperadas de una hoja fallida como omitidas para no inflar los resultados.
 
-| Indicador | Cálculo | Pregunta |
-| --- | --- | --- |
-| Recall | Encontradas / reales | ¿Cuánto dejó por fuera? |
-| Precisión | Encontradas / leídas | ¿Cuánto agregó de más? |
-| Cantidad | Cantidades correctas / encontradas | ¿Leyó bien el número? |
+| Indicador   | Cálculo                                          | Pregunta                     |
+| ----------- | ------------------------------------------------ | ---------------------------- |
+| Recall      | Encontradas / reales                             | ¿Cuánto dejó por fuera?      |
+| Precisión   | Encontradas / leídas                             | ¿Cuánto agregó de más?       |
+| Cantidad    | Cantidades correctas / encontradas               | ¿Leyó bien el número?        |
 | Descripción | Descripciones normalizadas iguales / encontradas | ¿Transcribió bien el nombre? |
 
 Cada línea se usa una sola vez. Se aplica la versión local de `normalize_text`, contrastada con los ejemplos SQL. Se priorizan descripciones exactas y luego las de similitud de edición de al menos 0,80 con los mismos números y medidas. La similitud es uno menos la distancia de Levenshtein dividida por la longitud mayor. Con más de 512 caracteres se exige igualdad. Los empates siguen el orden de la hoja. Las cantidades no ayudan al emparejamiento. Esto evita premiar por anticipado una cantidad acertada. Revisa los pares dudosos, sobre todo descripciones casi idénticas y repeticiones desordenadas.

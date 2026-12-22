@@ -1,0 +1,115 @@
+# Preparar el MVP al terminar las nueve fases
+
+**Estado al cierre de 5.3 · Pendiente de puesta en marcha.** El proyecto funciona en pruebas locales con servicios simulados. Aún no se ha comprobado la lectura de hojas reales ni el despliegue en las cuentas del cliente. Actualizar esta lista al terminar cada fase y repetirla antes de entregar.
+
+**No hace falta una segunda base de datos en Vercel.** Supabase proporciona PostgreSQL, autenticación y almacenamiento privado. Vercel ejecuta Next.js y las rutas del servidor. La ruta de lectura envía el documento a Gemini. GitHub conserva el código. La lectura por sí sola nunca descuenta inventario.
+
+## 1. Lo que tienes que conseguir o decidir
+
+| Pendiente            | Qué debes tener al final                                                                                                                            | Dónde se configura                                                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cuenta de Supabase   | Acceso del propietario, proyecto, región, referencia del proyecto, URL, clave publicable y contraseña de PostgreSQL guardada de forma segura        | [Supabase](https://supabase.com/dashboard). La contraseña es para administración, no va en Next.js                                          |
+| Cuenta de Google     | Proyecto autorizado para procesar las hojas, clave restringida a la API de Gemini, cuota y presupuesto acordados                                    | [Claves de Gemini](https://aistudio.google.com/apikey). Guardar la clave solo en servidor                                                   |
+| Vercel y GitHub      | Permiso para importar el repositorio, plan apto para el uso del contratista y dominio HTTPS definitivo. Puede usarse el subdominio de Vercel        | [Vercel](https://vercel.com/new) y repositorio Inventarios-Automatizados                                                                    |
+| Correo de acceso     | Correo del propietario, remitente verificado, proveedor de envío y sus datos SMTP o mecanismo equivalente                                           | Supabase Auth. El [correo predeterminado](https://supabase.com/docs/guides/auth/auth-smtp) está limitado a miembros del equipo del proyecto |
+| Privacidad y soporte | Autorización para almacenar y enviar documentos a Gemini, plazos de conservación, quién atiende incidentes y cuánto tiempo o datos se tolera perder | Acuerdo con el cliente. Revisar condiciones del proveedor y permisos de las carpetas                                                        |
+| Evidencia de calidad | Al menos 20 hojas variadas, su transcripción manual y aprobación de los criterios de calidad                                                        | [Guía de evaluación](eval/README.md). Hay dos ejemplos ficticios disponibles                                                                |
+| Operación inicial    | Nombre de empresa y propietario, catálogo, técnicos, instalaciones, existencias físicas por bodega y fecha de corte                                 | Plantillas descargables en la aplicación y recuento del contratista                                                                         |
+| Reglas y alertas     | Ejemplos reales de componentes que van juntos, cantidades, unidades, excepciones y gravedad del aviso                                               | Validar con el contratista al desarrollar las reglas y la revisión                                                                          |
+
+Guarda contraseñas, tokens y claves en un gestor de secretos. Este documento y GitHub son públicos. No incluyas aquí valores privados, fotos, datos de técnicos ni exportaciones. El proyecto está dentro de OneDrive. Comprueba quién puede ver las carpetas sincronizadas o usa una copia fuera de la sincronización. `.gitignore` y `.vercelignore` no controlan OneDrive.
+
+## 2. Lo que queda por desarrollar
+
+La revisión se basa en [la especificación](INSTRUCCIONES.md), [la bitácora](PROGRESO.md) y el código actual. El repositorio no contiene el plan detallado `PROMPT_CHAIN.md`. La distribución de pendientes entre las fases 6 a 9 es orientativa.
+
+| Tramo           | Disponible hoy                                                                                            | Antes de entregar                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 · Datos       | 13 migraciones, 15 tablas de aplicación, RLS, libro de movimientos, funciones de confirmación y anulación | Aplicar también las migraciones futuras. Revisión humana de SQL crítico, permisos y políticas en Supabase real                            |
+| 2 · Acceso      | Registro, recuperación, organización, ajustes y sesión                                                    | Verificar correos reales, enlaces y cierre del registro público                                                                           |
+| 3 · Catálogo    | Materiales, alias e importación de catálogo e ingresos por lotes                                          | Probar con los formatos de la empresa y conciliar duplicados, cantidades y referencias                                                    |
+| 4 · Inventario  | Técnicos, obras, transferencias, ajustes, saldos e historial                                              | Conciliar conteo inicial y repetir pruebas de concurrencia y rendimiento en el entorno remoto                                             |
+| 5 · Hojas       | Cámara, almacenamiento, extracción, reintentos e informe de evaluación                                    | Pruebas en teléfono, lectura real y decisión de viabilidad basada en resultados                                                           |
+| 6 · Detección   | Existe búsqueda SQL por similitud y configuración de umbrales. Las líneas extraídas quedan sin asignar    | Resolver materiales, medidas y alias, candidatos, 13 alertas de la sección 8.3, reglas dependientes, pruebas y métrica de catálogo        |
+| 7 · Revisión    | El detalle permite abrir el original y consultar movimientos. Las funciones SQL ya existen                | Edición con borrador, revisión junto al original, resolución de alertas, confirmación explícita, anulación con motivo y gestión de reglas |
+| 8 · Seguimiento | El inicio muestra el saludo y la empresa                                                                  | Completar panel, reportes y exportaciones a Excel                                                                                         |
+| 9 · Entrega     | Pruebas unitarias y SQL, verificaciones locales y guía de instalación                                     | Automatizar en `e2e/` el flujo completo móvil, validar seguridad y recuperación, desplegar y obtener aceptación del cliente               |
+
+**Completar las claves no sustituye el desarrollo pendiente.** La evidencia local de navegador se obtuvo con un entorno de prueba externo. El directorio `e2e/` aún no contiene una suite reproducible.
+
+## 3. Configurar el proyecto en orden
+
+### A. Preparar el entorno
+
+Usa Node 24 y npm. Desde la raíz del proyecto en PowerShell, conserva el archivo de configuración si ya existe.
+
+```powershell
+npm ci
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+npm run mvp:check
+```
+
+La comprobación es local y no muestra valores ni consume cuota. Devuelve código 1 si hay pendientes. Al crear esta guía faltaban cinco elementos. Eran las dos variables de Supabase, la clave de Gemini, el origen HTTPS de producción y el conjunto real de evaluación. El chequeo verifica formato y presencia. No comprueba credenciales, pagos, autorizaciones, acceso remoto ni calidad.
+
+| Variable                        | Valor a preparar                                                                                                                             | Visibilidad                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | URL HTTPS del proyecto sin rutas adicionales                                                                                                 | Navegador y servidor              |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | [Clave publicable](https://supabase.com/docs/guides/getting-started/api-keys) del mismo proyecto, normalmente comienza por `sb_publishable_` | Navegador y servidor              |
+| `GEMINI_API_KEY`                | Clave de Gemini sin prefijo público                                                                                                          | Solo servidor                     |
+| `GEMINI_MODEL`                  | Modelo habilitado. Valor inicial `gemini-3.5-flash-lite`                                                                                     | Solo servidor                     |
+| `MAX_UPLOAD_MB`                 | 15 inicialmente. Alinear con Storage y probar el tamaño máximo en Gemini                                                                     | Navegador y servidor              |
+| `SITE_URL`                      | En local `http://127.0.0.1:3000`. En producción el origen HTTPS de la aplicación                                                             | Servidor, para enlaces por correo |
+
+Nunca pongas una clave secreta, de administración ni la contraseña de PostgreSQL en variables públicas. No hace falta una clave privilegiada de Supabase. Usa proyectos separados para pruebas y producción. Copia los nombres de variables a [Vercel por entorno](https://vercel.com/docs/environment-variables) y vuelve a desplegar tras cambiarlas. El archivo local no configura Vercel.
+
+### B. Instalar Supabase
+
+1. Crea el proyecto y confirma la referencia de **pruebas**. Si ya tiene datos, prepara una copia de seguridad antes de aplicar cambios. Elige la región y el plan según los requisitos del cliente.
+2. Con la CLI incluida en el proyecto, enlaza el destino y revisa la simulación. Sustituye el texto de ejemplo por la referencia correcta.
+
+```powershell
+npx supabase login
+npx supabase link TU_REFERENCIA_DE_PROYECTO
+npx supabase migration list --remote
+npx supabase db push --remote --dry-run
+```
+
+3. Verifica el destino antes de aplicar las [migraciones](https://supabase.com/docs/guides/deployment/database-migrations). La CLI instalada apunta al entorno local si omites `--remote`.
+
+```powershell
+npx supabase db push --remote
+npx supabase migration list --remote
+```
+
+4. Ejecuta [scripts/verify-mvp.sql](scripts/verify-mvp.sql) en el editor SQL. Sus siete controles de solo lectura deben dar `true`. Comprueba además que el bucket `sheet-files` es privado, que admite el tamaño elegido y que un usuario de otra organización no puede abrir el archivo. Estas consultas no sustituyen las pruebas de aislamiento.
+5. Reserva `supabase/seed.sql`, las pruebas de `supabase/tests/` y `scripts/inventory-500.sql` para bases desechables de desarrollo. Nunca uses reset, datos de demostración ni `--include-seed` sobre la base del contratista.
+
+### C. Validar la lectura antes de confiar en ella
+
+- [ ] Ejecutar `npm run eval -- --demo` sin clave y revisar el informe simulado.
+- [ ] Configurar la clave y usar `npm run eval -- --live-examples` para probar Gemini con los dos PDF ficticios.
+- [ ] Con permiso del cliente, colocar muestras y referencias en las carpetas indicadas en [eval/README.md](eval/README.md). Ejecutar `npm run eval -- --real`. El informe privado queda en `eval/reports/`.
+- [ ] Confirmar o ajustar la propuesta de **recall y exactitud de cantidad de al menos 90 % cada uno en hojas legibles**. Revisar errores de unidades y medidas. Si falla, comparar prompt, modelo, calidad de foto y mayor revisión humana. No extrapolar porcentajes simulados.
+
+### D. Publicar primero en pruebas
+
+- [ ] Ejecutar `npm run check` y `npm run build`. Revisar que la rama elegida en GitHub incluya las nueve fases y que la base tenga las migraciones de esa versión.
+- [ ] Importar la raíz del repositorio en Vercel con Next.js, configurar las variables y verificar que la función de extracción admite 120 segundos con [Fluid Compute](https://vercel.com/docs/functions/configuring-functions/duration). Las cargas van directamente a Storage.
+- [ ] Configurar en Supabase Auth el origen de la aplicación como Site URL y las [redirecciones permitidas](https://supabase.com/docs/guides/auth/redirect-urls) del propio dominio para `/auth/callback` y `/auth/callback?recuperar=1`. Probar confirmación de correo y recuperación en el navegador que inició el flujo.
+- [ ] Abrir `/api/health`. Debe devolver `ok: true` para [Supabase Auth](https://supabase.com/kb/troubleshooting/how-do-i-check-gotrueapi-version-of-a-supabase-project-lQAnOR). Verificar por separado base, permisos, archivos y Gemini.
+- [ ] Repetir la configuración en producción con sus propias credenciales. Crear la única cuenta del propietario, completar su organización y deshabilitar los registros públicos en Supabase Auth. Comprobar que puede iniciar sesión y recuperar su contraseña. Los técnicos no necesitan cuenta.
+
+## 4. Prueba de aceptación y salida a producción
+
+Haz la prueba con datos ficticios en el entorno de pruebas antes de importar existencias reales.
+
+- [ ] **Cuenta y aislamiento.** Sin sesión, una ruta privada redirige a login. Dos cuentas de prueba no pueden consultar datos, archivos ni ejecutar acciones sobre la otra organización.
+- [ ] **Inventario.** Importar un material con 10 m, asignar 4 m y devolver 1 m. Deben quedar 7 m en principal y 3 m con el técnico. Repetir el envío y comprobar que no duplica el movimiento.
+- [ ] **Hoja.** Fotografiar una hoja de 2 m. Probar también PDF, HEIC, conexión interrumpida, duplicados y reintento. Revisar texto, coma decimal, confianza y legibilidad. Antes de confirmar deben seguir 7 y 3.
+- [ ] **Tras terminar la revisión.** Corregir un error, reconocer alertas y confirmar una vez. Deben quedar 7 y 1. Repetir la confirmación no debe descontar más. Anular con motivo devuelve 7 y 3. Comprobar historial y exportación.
+- [ ] **Revisión humana obligatoria.** Revisar las funciones del libro, aislamiento por organización, Storage, confirmación, anulación, reglas y validaciones. Verificar además que los permisos directos sobre hojas no permitan simular una confirmación sin movimientos.
+- [ ] **Recuperación.** Programar respaldos y probar una restauración aislada de PostgreSQL y de los archivos. [Los respaldos de la base no incluyen los objetos de Storage](https://supabase.com/docs/guides/platform/backups). Registrar responsable, periodicidad y última restauración correcta.
+- [ ] **Carga definitiva.** Importar primero el catálogo, crear técnicos y obras y registrar el inventario inicial con una referencia única. Si el conteo incluye lo que ya tiene cada técnico, ingresar el total y asignar luego su parte una sola vez. Conciliar el saldo por bodega con el conteo físico.
+- [ ] **Entrega.** Registrar en un lugar privado la versión desplegada, fecha, responsables de soporte y facturación, acceso de recuperación y aceptación del contratista. Si la conciliación falla, suspender nuevas operaciones y revisar el historial antes de corregir mediante movimientos auditables.
+
+El MVP estará listo cuando las tareas funcionales estén terminadas, los controles remotos se hayan probado y el contratista pueda completar la prueba sin asistencia. Un resultado verde de `mvp:check` solo cubre la preparación local.

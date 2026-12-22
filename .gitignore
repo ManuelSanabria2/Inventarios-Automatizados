@@ -25,5 +25,7 @@ test-results/
 
 # Despliegue y sistema operativo
 .vercel
+# Configuración y respaldos privados de puesta en marcha
+private/
 .DS_Store
 Thumbs.db

@@ -1,0 +1,6 @@
+eval/samples/
+eval/ground_truth/
+eval/reports/
+private/
+.env*
+supabase/.temp/

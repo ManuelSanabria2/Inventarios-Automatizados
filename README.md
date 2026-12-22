@@ -5,12 +5,13 @@ Sistema de control de inventarios para contratistas. Permite llevar el inventari
 ## Documentación de referencia
 
 - [INSTRUCCIONES.md](./INSTRUCCIONES.md): especificación funcional, arquitectura, modelo de datos, reglas de negocio y convenciones.
-- [PROMPT_CHAIN.md](./PROMPT_CHAIN.md): cadena de prompts y fases de implementación del proyecto.
+- [Preparar el MVP al terminar las nueve fases](./PUESTA_EN_MARCHA.md)
+- [Evaluar las lecturas con hojas de referencia](./eval/README.md)
 - [PROGRESO.md](./PROGRESO.md): bitácora de decisiones, desviaciones, deuda pendiente y avances por prompt.
 
 ## Requisitos previos
 
-- Node.js 20+ y npm.
+- Node.js 24 y npm, versión utilizada en las pruebas.
 - Cuenta y proyecto en [Supabase](https://supabase.com) (o Supabase CLI para enlazar y aplicar migraciones).
 
 ## Cómo correr el proyecto
@@ -26,7 +27,7 @@ Sistema de control de inventarios para contratistas. Permite llevar el inventari
 3. Instala las dependencias:
 
    ```bash
-   npm install
+   npm ci
    ```
 
 4. Inicia el servidor de desarrollo:
@@ -35,7 +36,7 @@ Sistema de control de inventarios para contratistas. Permite llevar el inventari
    npm run dev
    ```
 
-   Abre [http://localhost:3000](http://localhost:3000) en el navegador y verifica `GET /api/health` en [http://localhost:3000/api/health](http://localhost:3000/api/health).
+   Abre [http://127.0.0.1:3000](http://127.0.0.1:3000) en el navegador y verifica `GET /api/health` en [http://127.0.0.1:3000/api/health](http://127.0.0.1:3000/api/health).
 
 ## Supabase (enlace y migraciones)
 
@@ -50,13 +51,14 @@ La configuración de Supabase CLI vive en `supabase/`. Para enlazar el repositor
 2. Enlaza este directorio con tu proyecto remoto (reemplaza `<PROJECT_REF>` por el ID de tu proyecto en el dashboard de Supabase):
 
    ```bash
-   npx supabase link --project-ref <PROJECT_REF>
+   npx supabase link <PROJECT_REF>
    ```
 
 3. Aplica las migraciones locales en `supabase/migrations/` sobre la base remota:
 
    ```bash
-   npx supabase db push
+   npx supabase db push --remote --dry-run
+   npx supabase db push --remote
    ```
 
 ## Despliegue
@@ -64,13 +66,14 @@ La configuración de Supabase CLI vive en `supabase/`. Para enlazar el repositor
 El proyecto está preparado para desplegarse en **Vercel** conectado a **Supabase** en la nube:
 
 1. **Crear el proyecto en Vercel:**
-   - Inicia sesión en [Vercel](https://vercel.com), selecciona **Add New... -> Project** e importa el repositorio Git del proyecto (`inv-contratista`).
+   - Inicia sesión en [Vercel](https://vercel.com), selecciona **Add New... -> Project** e importa el repositorio Git del proyecto (`ManuelSanabria2/Inventarios-Automatizados`).
    - Deja el preset **Next.js** y el directorio raíz por defecto.
 
 2. **Configurar las variables de entorno en Vercel:**
-   - En **Project Settings -> Environment Variables**, agrega las mismas claves de `.env.example` para los entornos **Production**, **Preview** y **Development**:
+   - En **Project Settings -> Environment Variables**, configura los nombres de `.env.example` con valores independientes para cada entorno. Usa proyectos de prueba en Preview y Development.
      - `NEXT_PUBLIC_SUPABASE_URL`
      - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+     - `SITE_URL` (origen HTTPS del entorno para los enlaces de correo)
      - `MAX_UPLOAD_MB` (por ejemplo `15`)
      - `GEMINI_API_KEY` (solo servidor; nunca usar prefijo `NEXT_PUBLIC_`)
      - `GEMINI_MODEL` (por ejemplo `gemini-3.5-flash-lite`)
@@ -121,7 +124,7 @@ El proyecto está preparado para desplegarse en **Vercel** conectado a **Supabas
 ```text
 inv-contratista/
   INSTRUCCIONES.md
-  PROMPT_CHAIN.md
+  PUESTA_EN_MARCHA.md
   PROGRESO.md
   README.md
   supabase/
@@ -144,6 +147,7 @@ inv-contratista/
       ai/             # Cliente Gemini, prompts y esquemas de respuesta
       types/          # Tipos generados de la base de datos
   eval/
+    examples/         # Dos PDF ficticios y lecturas simuladas
     samples/          # Hojas reales (excluidas de git)
     ground_truth/
     reports/
