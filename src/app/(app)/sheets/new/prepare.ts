@@ -1,3 +1,4 @@
+import { pdfClient } from "@/lib/pdf";
 import {
   validateFile,
   checkSignature,
@@ -47,13 +48,7 @@ async function bitmapFor(file: File, type: FileType) {
 }
 
 async function pdfPreview(file: File) {
-  const pdf = await import("pdfjs-dist");
-  if (!pdf.GlobalWorkerOptions.workerPort) {
-    pdf.GlobalWorkerOptions.workerPort = new Worker(
-      new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url),
-      { type: "module" }
-    );
-  }
+  const pdf = await pdfClient();
   const task = pdf.getDocument({ data: await file.arrayBuffer() });
   try {
     const document = await task.promise;

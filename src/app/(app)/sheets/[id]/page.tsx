@@ -59,6 +59,18 @@ async function SheetDetails({ params }: { params: Promise<{ id: string }> }) {
       <Card className="space-y-2 p-4">
         <h2 className="font-semibold">{sheet.original_filename}</h2>
         <p>{statusLabel(sheet.status, sheet.processing_requested_at)}</p>
+        {["ready_for_review", "confirmed", "voided", "discarded"].includes(
+          sheet.status
+        ) && (
+          <Link
+            href={"/sheets/" + id + "/review"}
+            className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-medium text-primary-foreground"
+          >
+            {sheet.status === "ready_for_review"
+              ? "Revisar hoja"
+              : "Ver líneas y documento"}
+          </Link>
+        )}
         {signedFile?.signedUrl && (
           <a
             href={signedFile.signedUrl}

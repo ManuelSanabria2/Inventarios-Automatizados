@@ -129,7 +129,11 @@ export default async function Sheets({
                   className="space-y-3 p-4 hover:border-primary"
                 >
                   <Link
-                    href={"/sheets/" + row.id}
+                    href={
+                      "/sheets/" +
+                      row.id +
+                      (row.status === "ready_for_review" ? "/review" : "")
+                    }
                     className="flex items-start gap-3"
                   >
                     {preview ? (

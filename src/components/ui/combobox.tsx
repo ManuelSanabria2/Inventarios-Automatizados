@@ -25,6 +25,7 @@ export interface ComboboxProps {
   value: string;
   onChange: (value: string) => void;
   clearable?: boolean;
+  inline?: boolean;
   className?: string;
 }
 
@@ -42,6 +43,7 @@ export function Combobox({
   value,
   onChange,
   clearable = true,
+  inline = false,
   className,
 }: ComboboxProps) {
   const generatedId = useId();
@@ -95,8 +97,9 @@ export function Combobox({
   useEffect(() => {
     if (open) {
       searchInputRef.current?.focus();
+      if (inline) searchInputRef.current?.scrollIntoView({ block: "center" });
     }
-  }, [open]);
+  }, [open, inline]);
 
   const handleSelect = (optionValue: string) => {
     onChange(optionValue);
@@ -200,7 +203,10 @@ export function Combobox({
         {open ? (
           <div
             onKeyDown={handleKeyDown}
-            className="absolute left-0 right-0 z-50 mt-1.5 rounded-xl border border-border bg-surface p-2 shadow-lg"
+            className={cn(
+              "mt-1.5 rounded-xl border border-border bg-surface p-2",
+              !inline && "absolute left-0 right-0 z-50 shadow-lg"
+            )}
           >
             <div className="relative mb-2">
               <SearchIcon className="pointer-events-none absolute size-4 left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
@@ -221,7 +227,10 @@ export function Combobox({
             <ul
               id={listboxId}
               role="listbox"
-              className="max-h-56 overflow-y-auto overscroll-contain"
+              className={cn(
+                "overflow-y-auto overscroll-contain",
+                inline ? "max-h-[30dvh]" : "max-h-56"
+              )}
             >
               {filteredOptions.length === 0 ? (
                 <li className="px-3 py-3 text-sm text-foreground-muted">
