@@ -1,6 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { assignMaterial, returnMaterial } from "./actions";
-import { addLine, lineError, transferTotals } from "@/lib/domain/transfers";
+import {
+  addLine,
+  lineError,
+  transferTotals,
+  parseShortage,
+} from "@/lib/domain/transfers";
 const { rpc, requireUser } = vi.hoisted(() => ({
   rpc: vi.fn(),
   requireUser: vi.fn(),
@@ -92,6 +97,9 @@ it("usa el saldo actualizado devuelto por la base", async () => {
 });
 it("bloquea cantidades excesivas y edita la misma línea", () => {
   expect(lineError(line)).toBeUndefined();
+  expect(lineError({ ...line, amount: "0" })).toContain("positiva");
+  expect(addLine([], { ...line, balance: 0.25 })[0]?.amount).toBe("0,25");
+  expect(addLine([], line)[0]?.amount).toBe("1");
   expect(lineError({ ...line, amount: "1,251" })).toContain("1,25");
   expect(addLine([line], line)).toEqual([line]);
 });
@@ -103,6 +111,10 @@ it("suma por unidad sin mezclar piezas y metros", () => {
       { ...line, id: "tres", unit: "und", amount: "2" },
     ])
   ).toBe("1,5 m · 2 und");
+});
+it("descarta el detalle interno si el saldo devuelto no es válido", () => {
+  expect(parseShortage("detalle privado")).toBeUndefined();
+  expect(parseShortage("{}")).toBeUndefined();
 });
 it("la ausencia de sesión impide el envío", async () => {
   requireUser.mockRejectedValue(new Error("login"));
