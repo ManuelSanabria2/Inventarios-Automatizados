@@ -9,14 +9,14 @@ const ACCENT = [56, 189, 248]; // sky-400
 const WHITE = [255, 255, 255];
 
 function crc32(buf) {
-  let crc = 0xFFFFFFFF;
+  let crc = 0xffffffff;
   for (let i = 0; i < buf.length; i++) {
     crc ^= buf[i];
     for (let j = 0; j < 8; j++) {
-      crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
     }
   }
-  return (crc ^ 0xFFFFFFFF) >>> 0;
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
 function chunk(type, data) {
@@ -46,7 +46,7 @@ function writePNG(pixels, w, h, outPath) {
   ihdr[11] = 0;
   ihdr[12] = 0;
 
-  const idat = zlib.deflateRawSync(raw);
+  const idat = zlib.deflateSync(raw);
 
   const png = Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -58,7 +58,7 @@ function writePNG(pixels, w, h, outPath) {
   fs.writeFileSync(outPath, png);
 }
 
-function drawIcon(pixels, w, h) {
+function drawIcon(pixels, w, h, maskable) {
   const cx = w / 2;
   const cy = h / 2;
   const r = Math.min(w, h) * 0.45;
@@ -68,7 +68,7 @@ function drawIcon(pixels, w, h) {
       const i = (y * w + x) * 4;
       const dx = x - cx;
       const dy = y - cy;
-      if (dx * dx + dy * dy <= r * r) {
+      if (maskable || dx * dx + dy * dy <= r * r) {
         pixels[i] = BG[0];
         pixels[i + 1] = BG[1];
         pixels[i + 2] = BG[2];
@@ -80,7 +80,8 @@ function drawIcon(pixels, w, h) {
     }
   }
 
-  const pad = w * 0.2;
+  // Android puede recortar el icono: el dibujo queda dentro del círculo seguro.
+  const pad = Math.round(w * (maskable ? 0.25 : 0.2));
   const boxX = pad;
   const boxY = pad;
   const boxW = w - pad * 2;
@@ -106,61 +107,37 @@ function drawIcon(pixels, w, h) {
   rect(boxX, boxY, boxX + lineW, boxY + boxH, WHITE);
   rect(boxX + boxW - lineW, boxY, boxX + boxW, boxY + boxH, WHITE);
 
-  const innerPad = lineW * 3;
-  rect(
-    boxX + innerPad,
-    boxY + innerPad,
-    boxX + boxW - innerPad,
-    boxY + innerPad + lineW,
-    ACCENT
-  );
-  rect(
-    boxX + innerPad,
-    boxY + innerPad * 5,
-    boxX + boxW - innerPad,
-    boxY + innerPad * 5 + lineW,
-    ACCENT
-  );
-  rect(
-    boxX + innerPad,
-    boxY + innerPad * 7,
-    boxX + boxW - innerPad,
-    boxY + innerPad * 7 + lineW,
-    ACCENT
-  );
-
-  const r2 = Math.max(2, Math.round(w * 0.018));
-  const cxIcon = Math.round(boxX + innerPad * 1.5);
-  for (const cy2 of [
-    boxY + innerPad * 4,
-    boxY + innerPad * 6,
-    boxY + innerPad * 8,
-  ]) {
+  // Tres renglones: un punto y una línea, repartidos dentro del recuadro.
+  const r2 = Math.round(w * 0.022);
+  const dotX = Math.round(boxX + boxW * 0.24);
+  for (const part of [0.28, 0.5, 0.72]) {
+    const rowY = Math.round(boxY + boxH * part);
+    rect(
+      Math.round(boxX + boxW * 0.38),
+      rowY - Math.floor(lineW / 2),
+      Math.round(boxX + boxW * 0.8),
+      rowY + Math.floor(lineW / 2),
+      ACCENT
+    );
     for (let dy = -r2; dy <= r2; dy++) {
-      for (let dx = -r2; dx <= r2; dx++) {
-        if (dx * dx + dy * dy <= r2 * r2) {
-          const x = cxIcon + dx;
-          const y = Math.round(cy2) + dy;
-          if (x >= 0 && x < w && y >= 0 && y < h) {
-            const i = (y * w + x) * 4;
-            pixels[i] = ACCENT[0];
-            pixels[i + 1] = ACCENT[1];
-            pixels[i + 2] = ACCENT[2];
-            pixels[i + 3] = 255;
-          }
-        }
-      }
+      const half = Math.floor(Math.sqrt(r2 * r2 - dy * dy));
+      rect(dotX - half, rowY + dy, dotX + half, rowY + dy, ACCENT);
     }
   }
 }
 
 const dir = path.join(process.cwd(), "public/icons");
-const sizes = [192, 512, 180];
-for (const size of sizes) {
+const icons = [
+  ["icon-192", 192],
+  ["icon-512", 512],
+  ["icon-180", 180],
+  ["icon-maskable-512", 512, true],
+];
+for (const [name, size, maskable = false] of icons) {
   const pixels = Buffer.alloc(size * size * 4, 0);
-  drawIcon(pixels, size, size);
-  writePNG(pixels, size, size, path.join(dir, `icon-${size}.png`));
-  console.log("Generado: icon-" + size + "px");
+  drawIcon(pixels, size, size, maskable);
+  writePNG(pixels, size, size, path.join(dir, `${name}.png`));
+  console.log("Generado: " + name);
 }
 
 console.log("Done.");

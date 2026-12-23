@@ -1,6 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { read, utils, write } from "xlsx";
-import { test, expect, chromium, type Page } from "@playwright/test";
+import {
+  test,
+  expect,
+  chromium,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { createTestDatabase } from "../scripts/test-database";
@@ -549,15 +555,20 @@ test(
       ).rows
     ).toEqual([{ n: 2 }]);
     await page.goto(path);
-    await expect(page.getByText(/Solo lectura/)).toBeVisible();
+    await expectOnce(page.getByText(/Solo lectura/));
     await expect(confirm).toHaveCount(0);
     await page.goto("/sheets/" + id);
     const voidButton = page.getByRole("button", { name: "Anular hoja" });
-    await voidButton.focus();
-    await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
     const close = dialog.getByRole("button", { name: "Cerrar", exact: true });
-    await expect(close).toBeFocused();
+    // El botón se ve antes de que React lo active. Reintentar hasta que responda.
+    await expect(async () => {
+      if (!(await dialog.isVisible())) {
+        await voidButton.focus();
+        await page.keyboard.press("Enter");
+      }
+      await expect(close).toBeFocused({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
     await page.keyboard.press("Shift+Tab");
     await expect(dialog.locator(":focus")).toHaveCount(1);
     await page.keyboard.press("Escape");
@@ -593,7 +604,7 @@ test(
     ]);
     await page.screenshot({ path: info.outputPath("anulacion.png") });
     await page.goto(path);
-    await expect(page.getByText(/Solo lectura/)).toBeVisible();
+    await expectOnce(page.getByText(/Solo lectura/));
     await expect(confirm).toHaveCount(0);
   }
 );
@@ -675,7 +686,7 @@ test("foto, zoom, edición manual con teclado y descarte sin consumo", async ({
   await page.getByRole("button", { name: "Sí, descartar" }).click();
   await page.waitForURL("**/sheets/" + imageId);
   await page.goto(route);
-  await expect(page.getByText(/Solo lectura/)).toBeVisible();
+  await expectOnce(page.getByText(/Solo lectura/));
   await expect(quantity).toHaveCount(0);
   expect(
     (await db.query("select status from sheets where id=$1", [imageId])).rows
@@ -689,6 +700,65 @@ test("foto, zoom, edición manual con teclado y descarte sin consumo", async ({
   ).toHaveLength(0);
 });
 
+test("instalación y aviso sin conexión, sin guardar datos", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  // Sin sesión: el navegador descarga estos archivos antes de que alguien entre.
+  const guest = await playwright.request.newContext({ baseURL });
+  for (const file of ["/sw.js", "/offline.html", "/manifest.json"])
+    expect((await guest.get(file, { maxRedirects: 0 })).status(), file).toBe(
+      200
+    );
+  const manifest = await (await guest.get("/manifest.json")).json();
+  await guest.dispose();
+
+  await page.goto("/sheets?tab=all");
+  await expectOnce(page.getByText("hoja.pdf"));
+  const icons: { src: string; sizes: string }[] = manifest.icons;
+  expect(
+    await page.evaluate(
+      (list) =>
+        Promise.all(
+          list.map(async ({ src }) => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            return image.naturalWidth + "x" + image.naturalHeight;
+          })
+        ),
+      icons
+    )
+  ).toEqual(icons.map((icon) => icon.sizes));
+
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await page.reload();
+  await expectOnce(page.getByText("hoja.pdf"));
+  const cached = () =>
+    page.evaluate(async () => {
+      const paths: string[] = [];
+      for (const key of await caches.keys())
+        for (const request of await (await caches.open(key)).keys())
+          paths.push(new URL(request.url).pathname);
+      return paths;
+    });
+  expect(await cached()).toEqual(["/offline.html"]);
+
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Sin conexión" })
+  ).toBeVisible();
+  await expect(page.getByText("hoja.pdf")).toHaveCount(0);
+  await checkAccess(page);
+  await page.context().setOffline(false);
+  await page.getByRole("link", { name: "Intentar de nuevo" }).click();
+  await expectOnce(page.getByText("hoja.pdf"));
+  expect(new URL(page.url()).pathname).toBe("/sheets");
+  expect(await cached()).toEqual(["/offline.html"]);
+});
+
 function workbook(name: string, rows: (string | number)[][]) {
   const book = utils.book_new();
   utils.book_append_sheet(book, utils.aoa_to_sheet(rows), "Datos");
@@ -698,6 +768,11 @@ function workbook(name: string, rows: (string | number)[][]) {
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: Buffer.from(write(book, { bookType: "xlsx", type: "array" })),
   };
+}
+// Durante la carga puede existir un instante una copia oculta del contenido.
+// Contar solo lo visible la ignora y sigue detectando duplicados reales.
+async function expectOnce(locator: Locator) {
+  await expect(locator.filter({ visible: true })).toHaveCount(1);
 }
 async function visit(page: Page, route: string) {
   await Promise.all([
@@ -1071,9 +1146,7 @@ test("panel móvil con 5000 movimientos", async ({ page, baseURL }) => {
       page.getByRole("link", { name: "Cinta de teflón", exact: true })
     ).toBeVisible();
     await page.goto("/inventory?tab=technicians&negative=1");
-    await expect(
-      page.getByText("Carolina Pérez", { exact: true })
-    ).toBeVisible();
+    await expectOnce(page.getByText("Carolina Pérez", { exact: true }));
     await expect(page.getByText("Pedro Ruiz")).toHaveCount(0);
   });
 });

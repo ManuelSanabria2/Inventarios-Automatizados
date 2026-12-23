@@ -19,7 +19,6 @@ export const metadata: Metadata = {
   title: "inv-contratista | Control de inventario",
   description:
     "Sistema de control de inventarios, bodegas por técnico y lectura asistida de hojas de consumo.",
-  themeColor: "#0f172a",
   icons: [
     { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
     { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -47,7 +46,6 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
-        <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icons/icon-180.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />

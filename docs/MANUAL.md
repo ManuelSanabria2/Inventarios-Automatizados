@@ -246,7 +246,7 @@ Puedes ver consumos por instalación, por técnico, por material, y el estado de
 Sí. Por eso el sistema te obliga a revisar y confirmar cada hoja antes de que afecte el inventario.
 
 **¿Qué pasa si no tengo internet?**
-Verás un banner de "Sin conexión". Puedes navegar por lo que ya abriste, pero no puedes subir hojas ni confirmar hasta que regreses. Las subidas pendientes se reintentan solas al recuperar internet.
+Verás un banner de "Sin conexión". La pantalla que tienes abierta sigue visible, pero no puedes subir hojas ni confirmar. Si abres otra pantalla o recargas, verás la página "Sin conexión": no se muestran datos guardados para que no uses saldos antiguos. Las subidas pendientes se reintentan solas al recuperar internet, siempre que no cierres ni recargues esa pantalla.
 
 **¿Puedo borrar una hoja confirmada?**
 No. Solo puedes anularla, lo que crea reversiones de los movimientos. Esto mantiene el historial completo para auditoría.

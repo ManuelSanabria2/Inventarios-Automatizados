@@ -607,14 +607,14 @@ Las dos rutas GET son públicas por diseño. Exigir una sesión previa en el cal
 
 - **Archivos creados o modificados:**
   - `public/manifest.json` — manifiesto con nombre "Inventario para Contratistas", `display: standalone`, `theme_color: #0f172a`, íconos 192/512/maskable/180.
-  - `public/sw.js` — service worker mínimo que precacha solo recursos estáticos (`/`, `/offline`, `/manifest.json`, íconos, `favicon.ico`) y nunca datos de negocio (`/api/*`, Storage de Supabase).
+  - `public/sw.js` — service worker mínimo que guarda solo `/offline.html`. Nunca guarda pantallas ni datos.
   - `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `icon-180.png` — íconos generados (origen SVG en `*.svg`).
   - `scripts/generate-icons.mjs` — generador de PNG a partir de diseño base.
   - `src/app/layout.tsx` — `<link rel="manifest">`, `<link rel="apple-touch-icon">`, meta tags PWA, `<PwaRegistration />`.
-  - `src/components/ui/pwa-registration.tsx` — registro del service worker y captura de `beforeinstallprompt`.
-  - `src/app/offline/page.tsx` — página "sin conexión" amable con botón de reintentar.
-- **Decisiones:** Service worker sin plugin de PWA (incompatible con Next.js 16/Turbopack). Estrategia cache-first para estáticos, network-first para el resto, fallback a `/offline`. Nunca se cachean datos de negocio.
-- **Qué debe probar el humano a mano:** Instalar desde el navegador del celular (prompt "Agregar a pantalla de inicio"); navegar sin red y verificar que aparece `/offline`.
+  - `src/components/ui/pwa-registration.tsx` — registro del service worker.
+  - `public/offline.html` — página "sin conexión" autónoma, sin scripts, con enlace para reintentar.
+- **Decisiones:** Service worker sin plugin de PWA (incompatible con Next.js 16/Turbopack). Las páginas van siempre a la red; si falla, se muestra `/offline.html`. No se guarda nada más para no mostrar saldos antiguos.
+- **Qué debe probar el humano a mano:** Instalar desde el navegador del celular (prompt "Agregar a pantalla de inicio"); navegar sin red y verificar que aparece "Sin conexión".
 
 ### 9.7.2 · Avisos de conexión y reintento de subidas
 
