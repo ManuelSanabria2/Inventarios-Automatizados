@@ -1319,6 +1319,7 @@ export type Database = {
           unit: string;
         }[];
       };
+      take_import_slot: { Args: { p_scope: string }; Returns: boolean };
       transfer_stock: {
         Args: { p_technician_id?: string };
         Returns: {
