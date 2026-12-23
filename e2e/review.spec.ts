@@ -1,4 +1,4 @@
-import { utils, write } from "xlsx";
+import { read, utils, write } from "xlsx";
 import { test, expect, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -69,6 +69,7 @@ const rpc: Record<string, string[]> = {
   sheet_matching_context: ["p_id", "p_started_at", "p_texts", "p_codes"],
   finish_sheet_extraction: ["p_id", "p_started_at", "p_result"],
   dashboard_summary: [],
+  report_data: ["p_kind", "p_filter", "p_from", "p_to"],
   low_stock_catalog: ["p_search"],
   sheet_activity: ["p_watched"],
   sheet_review_context: ["p_id"],
@@ -183,6 +184,16 @@ const server = createServer(async (req, res) => {
     ) {
       const { rows } = await db.query(
         "select id from sheets where status='ready_for_review' order by created_at,id limit 1"
+      );
+      return json(rows);
+    }
+    if (name === "materials" || name === "warehouses") {
+      const { rows } = await db.query(
+        "select * from public." + name + " order by id limit $1 offset $2",
+        [
+          Number(url.searchParams.get("limit") || 500),
+          Number(url.searchParams.get("offset") || 0),
+        ]
       );
       return json(rows);
     }
@@ -785,7 +796,11 @@ test("recupera una hoja sin líneas y reemplaza una lectura fallida tras un cort
   ).toHaveLength(1);
 });
 
-test("panel móvil con 5000 movimientos", async ({ page, baseURL }) => {
+async function withReportCompany(
+  page: Page,
+  baseURL: string,
+  run: () => Promise<void>
+) {
   const previous = { userId: user.id, org };
   try {
     user.id = crypto.randomUUID();
@@ -800,6 +815,16 @@ test("panel móvil con 5000 movimientos", async ({ page, baseURL }) => {
     ).rows[0]!.id;
 
     await setSession(page, baseURL!);
+    await run();
+  } finally {
+    await db.exec("rollback");
+    user.id = previous.userId;
+    org = previous.org;
+  }
+}
+
+test("panel móvil con 5000 movimientos", async ({ page, baseURL }) => {
+  await withReportCompany(page, baseURL!, async () => {
     await page.goto("/dashboard");
     await expect(
       page.getByRole("link", { name: /Empieza importando tu catálogo/ })
@@ -867,9 +892,82 @@ test("panel móvil con 5000 movimientos", async ({ page, baseURL }) => {
       page.getByText("Carolina Pérez", { exact: true })
     ).toBeVisible();
     await expect(page.getByText("Pedro Ruiz")).toHaveCount(0);
-  } finally {
-    await db.exec("rollback");
-    user.id = previous.userId;
-    org = previous.org;
-  }
+  });
+});
+
+test("cinco reportes con paginación y exportación completa a 360 px", async ({
+  page,
+  baseURL,
+}) => {
+  await withReportCompany(page, baseURL!, async () => {
+    await db.exec(readFileSync("e2e/dashboard.sql", "utf8"));
+    await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith("/api/sheets/activity") && r.ok()
+      ),
+      page.goto("/reports"),
+    ]);
+    const main = page.getByRole("main");
+    const exportButton = page.getByRole("button", { name: "Exportar a Excel" });
+    const selector = main.getByLabel("Reporte", { exact: true });
+    await expect(
+      main.getByText("10 filas · 450 hojas incluidas")
+    ).toBeVisible();
+    for (const [kind, title, count, numberColumn] of [
+      ["installation", "Consumo por instalación", 10, "E"],
+      ["technician", "Consumo por técnico", 10, "F"],
+      ["material", "Consumo por material", 10, "F"],
+      ["inventory", "Estado de inventario", 1500, "E"],
+      ["sheets", "Hojas", 453, "F"],
+    ] as const) {
+      if (kind !== "installation") await selector.selectOption(kind);
+      await expect(
+        page.getByRole("heading", { name: title, exact: true })
+      ).toBeVisible();
+      await expect(exportButton).toBeEnabled();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBe(360);
+      if (kind === "inventory") {
+        await page
+          .getByRole("button", { name: "Siguiente", exact: true })
+          .click();
+        await expect(main.getByText("Página 2 de 75")).toBeVisible();
+      }
+      if (kind === "technician")
+        await page.screenshot({ path: "test-results/reportes-movil.png" });
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        exportButton.click(),
+      ]);
+      const path = "test-results/report-" + kind + ".xlsx";
+      await download.saveAs(path);
+      const book = read(readFileSync(path), { cellNF: true });
+      const sheet = book.Sheets.Datos!;
+      expect(utils.sheet_to_json(sheet)).toHaveLength(count);
+      expect(sheet[numberColumn + "2"].t).toBe("n");
+      if (kind === "sheets") expect(sheet.B2.z).toBe("dd/mm/yyyy");
+      if (kind === "installation") {
+        expect(sheet.E2.v).toBe(4500);
+        expect(book.Sheets.Resumen!.B6.v).toBe(450);
+      }
+    }
+    await selector.selectOption("technician");
+    await main.getByText("Todos los técnicos", { exact: true }).click();
+    await page.getByRole("option", { name: /Pedro Ruiz/ }).click();
+    await expect(exportButton).toBeDisabled();
+    await page.getByRole("button", { name: "Aplicar filtros" }).click();
+    await expect(
+      main.getByText("Sin resultados", { exact: true })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Quitar filtros" }).click();
+    await expect(exportButton).toBeEnabled();
+    await main.getByLabel("Desde").fill("2025-02-02");
+    await main.getByLabel("Hasta").fill("2025-02-01");
+    await expect(
+      page.getByRole("button", { name: "Aplicar filtros" })
+    ).toBeDisabled();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.getByRole("table")).toBeVisible();
+  });
 });

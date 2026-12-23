@@ -14,6 +14,21 @@ export default async function SettingsPage() {
     <AppShell title="Ajustes">
       <div className="mx-auto max-w-2xl space-y-6">
         <Link
+          href="/reports"
+          className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-primary"
+        >
+          <span>
+            <span className="block font-semibold text-primary">Reportes</span>
+            <span className="text-sm text-foreground-muted">
+              Consulta consumos, inventario y hojas. Descarga los resultados en
+              Excel.
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-primary">
+            →
+          </span>
+        </Link>
+        <Link
           href="/rules"
           className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-primary"
         >
