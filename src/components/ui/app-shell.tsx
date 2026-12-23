@@ -4,6 +4,7 @@ import {
   SheetNotices,
   useSheetActivity,
 } from "@/components/domain/sheet-activity";
+import { OfflineBanner } from "@/components/ui/offline-banner";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -128,6 +129,7 @@ export function AppShell({
         </header>
 
         <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 md:pt-6 md:pb-8">
+          <OfflineBanner />
           <SheetNotices />
           {children}
         </main>

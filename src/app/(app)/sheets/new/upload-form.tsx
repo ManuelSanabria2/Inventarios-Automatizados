@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useSheetActivity } from "@/components/domain/sheet-activity";
+import { OfflineBanner } from "@/components/ui/offline-banner";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button, Card, Input, EmptyState } from "@/components/ui";
@@ -21,6 +22,7 @@ import {
   sheetFields,
   UploadError,
 } from "@/lib/domain/sheet-files";
+import { useOnlineStatus } from "@/lib/connection";
 import { prepare, type Prepared } from "./prepare";
 import { uploadPrepared } from "./storage";
 import { registerSheet, checkDuplicate } from "./actions";
@@ -62,16 +64,24 @@ export function UploadForm({
   const [problem, setProblem] = useState("");
   const router = useRouter();
   const { watch } = useSheetActivity();
+  const isOnline = useOnlineStatus();
   const busy = useRef(false);
   const urls = useRef(new Set<string>());
   const camera = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const wasOnlineRef = useRef(isOnline);
+  const queueRef = useRef(queue);
+  const submitRef = useRef(submit);
+  useEffect(() => {
+    queueRef.current = queue;
+    submitRef.current = submit;
+  });
   const fields = sheetFields.safeParse({
     technicianId,
     installationId: installationId || undefined,
     date: date || undefined,
   });
-  const disabled = reading || saving;
+  const disabled = reading || saving || !isOnline;
   const ready = queue.filter(
     (row) => row.prepared && !row.done && !row.duplicate && !row.error
   );
@@ -82,6 +92,19 @@ export function UploadForm({
       active.clear();
     };
   }, []);
+
+  // Cuando regresa la conexión, reintenta las subidas que quedaron pendientes.
+  useEffect(() => {
+    const justReconnected = !wasOnlineRef.current && isOnline;
+    wasOnlineRef.current = isOnline;
+    if (!justReconnected) return;
+    const pending = queueRef.current.filter(
+      (row) => row.prepared && !row.done && !row.duplicate && !row.error
+    );
+    if (pending.length > 0) {
+      submitRef.current(pending);
+    }
+  }, [isOnline]);
   function patch(id: string, changes: Partial<Entry>) {
     setQueue((rows) =>
       rows.map((row) => (row.id === id ? { ...row, ...changes } : row))
@@ -137,6 +160,12 @@ export function UploadForm({
   }
   async function submit(rows: Entry[], allowDuplicate = false) {
     if (!fields.success || !rows.length || busy.current) return;
+    if (!isOnline) {
+      setProblem(
+        "Sin conexión: las subidas se reintentarán automáticamente al recuperar internet."
+      );
+      return;
+    }
     busy.current = true;
     setSaving(true);
     setProblem("");
@@ -257,6 +286,12 @@ export function UploadForm({
     );
   return (
     <div className="mx-auto max-w-xl space-y-4">
+      <OfflineBanner />
+      {!isOnline && (
+        <p className="text-sm text-foreground-muted text-center">
+          Sin conexión: las subidas se reintentarán al recuperar internet.
+        </p>
+      )}
       <Card className="space-y-4 p-4">
         <TechnicianSelect
           required
