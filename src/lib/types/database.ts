@@ -1228,6 +1228,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      report_data: {
+        Args: {
+          p_filter?: string;
+          p_from?: string;
+          p_kind: string;
+          p_to?: string;
+        };
+        Returns: Json;
+      };
       return_material: {
         Args: {
           p_installation_id?: string;
