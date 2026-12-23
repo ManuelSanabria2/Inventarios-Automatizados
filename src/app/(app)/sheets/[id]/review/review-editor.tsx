@@ -349,6 +349,8 @@ export function ReviewEditor({
         ) : (
           <span
             role="status"
+            aria-live="polite"
+            aria-atomic="true"
             className="inline-flex shrink-0 items-center gap-1 text-xs text-foreground-muted"
           >
             {saved ? (
@@ -357,7 +359,7 @@ export function ReviewEditor({
                 Guardado
               </>
             ) : status === "saving" ? (
-              "Guardando..."
+              "Guardando…"
             ) : (
               "Sin guardar"
             )}

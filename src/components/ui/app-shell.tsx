@@ -60,6 +60,7 @@ export function AppShell({
   const badge =
     count > 0 ? (
       <span
+        role="img"
         aria-label={count + " por revisar"}
         className="absolute -right-3 -top-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground"
       >
@@ -75,7 +76,7 @@ export function AppShell({
         <div className="flex h-16 items-center border-b border-border-subtle px-5">
           <Link
             href="/dashboard"
-            className="text-base font-bold tracking-tight text-foreground"
+            className="inline-flex items-center text-base font-bold tracking-tight text-foreground"
           >
             inv-contratista
           </Link>

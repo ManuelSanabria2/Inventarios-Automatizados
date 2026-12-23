@@ -98,7 +98,19 @@ html {
   scroll-padding-block: 5rem;
 }
 
-a:focus-visible {
+@layer base {
+  button,
+  a,
+  [role="option"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }

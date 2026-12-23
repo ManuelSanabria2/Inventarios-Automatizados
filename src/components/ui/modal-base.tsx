@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useId, type ReactNode } from "react";
 import { cn } from "./cn";
 import { XMarkIcon } from "./icons";
 
@@ -28,47 +28,65 @@ export function ModalShell({
   const titleId = useId();
   const descriptionId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || !open) return;
+    const opener = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onOpenChange(false);
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
+    dialog.showModal();
     return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        queueMicrotask(() => opener.focus({ preventScroll: true }));
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, onOpenChange]);
+  }, [open]);
 
   if (!open) return null;
 
   const isSheet = variant === "sheet";
 
   return (
-    <div
-      role="presentation"
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const controls = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            "a[href],button,input,textarea,select,[tabindex]"
+          )
+        ).filter(
+          (el) =>
+            el.tabIndex >= 0 &&
+            !el.matches(":disabled") &&
+            el.getClientRects().length
+        );
+        const start = controls[0],
+          end = controls[controls.length - 1];
+        if (start && end && event.target === (event.shiftKey ? start : end)) {
+          event.preventDefault();
+          (event.shiftKey ? end : start).focus();
+        }
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        onOpenChange(false);
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onOpenChange(false);
         }
       }}
       className={cn(
-        "fixed inset-0 z-50 flex justify-center bg-black/55 backdrop-blur-[1px]",
+        "fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none justify-center bg-transparent p-0 open:flex backdrop:bg-black/55 backdrop:backdrop-blur-[1px]",
         isSheet ? "items-end md:items-center md:p-4" : "items-center p-4"
       )}
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
         className={cn(
           "flex max-h-[85dvh] w-full flex-col border border-border bg-surface text-foreground shadow-xl",
           isSheet
@@ -125,6 +143,6 @@ export function ModalShell({
           </div>
         ) : null}
       </div>
-    </div>
+    </dialog>
   );
 }

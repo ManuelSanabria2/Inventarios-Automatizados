@@ -88,7 +88,7 @@ function Indicators({ summary }: { summary: Summary }) {
       className="grid grid-cols-2 gap-3 lg:grid-cols-4"
     >
       {indicators.map(({ key, label, href, icon: Icon, tone }) => (
-        <Link key={key} href={href} className="group">
+        <Link key={key} href={href} className="group block">
           <Card className="h-full p-3 transition-colors group-hover:border-primary sm:p-4">
             <div className="mb-2 flex items-center gap-2">
               <span

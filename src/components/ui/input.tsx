@@ -11,7 +11,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const controlBaseClass =
-  "min-h-11 w-full rounded-lg border bg-surface px-3.5 py-2 text-base text-foreground placeholder:text-foreground-muted/75 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-65";
+  "min-h-11 w-full rounded-lg border bg-surface px-3.5 py-2 text-base text-foreground placeholder:text-foreground-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-65";
 
 export function Input({
   id,

@@ -37,7 +37,7 @@ export function Combobox({
   required,
   disabled = false,
   placeholder = "Selecciona una opción",
-  searchPlaceholder = "Buscar...",
+  searchPlaceholder = "Buscar…",
   emptyMessage = "No se encontraron resultados.",
   options,
   value,
@@ -54,6 +54,11 @@ export function Combobox({
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const activeId = filteredOptionId(activeIndex);
+  function filteredOptionId(index: number) {
+    return listboxId + "-" + index;
+  }
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -101,14 +106,22 @@ export function Combobox({
     }
   }, [open, inline]);
 
+  useEffect(() => {
+    if (open)
+      document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+  }, [open, activeId, query]);
+
   const handleSelect = (optionValue: string) => {
     onChange(optionValue);
+    triggerRef.current?.focus();
     closeMenu();
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Escape") {
       event.preventDefault();
+      event.stopPropagation();
+      triggerRef.current?.focus();
       closeMenu();
       return;
     }
@@ -133,8 +146,8 @@ export function Combobox({
 
     if (event.key === "Enter" && open) {
       const target = filteredOptions[activeIndex];
+      event.preventDefault();
       if (target) {
-        event.preventDefault();
         handleSelect(target.value);
       }
     }
@@ -149,15 +162,32 @@ export function Combobox({
       required={required}
       className={className}
     >
-      <div ref={containerRef} className="relative w-full">
+      <div
+        ref={containerRef}
+        className="relative w-full"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) closeMenu();
+        }}
+      >
         <div className="flex items-center gap-1.5">
           <button
             id={controlId}
+            ref={triggerRef}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                setActiveIndex(
+                  event.key === "ArrowUp" ? Math.max(0, options.length - 1) : 0
+                );
+                setOpen(true);
+              }
+            }}
             type="button"
             disabled={disabled}
             aria-expanded={open}
+            aria-invalid={error ? true : undefined}
             aria-haspopup="listbox"
-            aria-controls={listboxId}
+            aria-controls={open ? listboxId : undefined}
             aria-describedby={getDescribedBy(controlId, error, hint)}
             onClick={() => {
               if (open) {
@@ -191,7 +221,11 @@ export function Combobox({
           {clearable && selectedOption && !disabled ? (
             <button
               type="button"
-              aria-label="Limpiar selección"
+              aria-label={
+                label
+                  ? "Limpiar selección de " + label.toLowerCase()
+                  : "Limpiar selección"
+              }
               onClick={() => onChange("")}
               className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
             >
@@ -213,6 +247,13 @@ export function Combobox({
               <input
                 ref={searchInputRef}
                 type="search"
+                role="combobox"
+                aria-expanded="true"
+                aria-autocomplete="list"
+                aria-controls={listboxId}
+                aria-activedescendant={
+                  filteredOptions[activeIndex] ? activeId : undefined
+                }
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -227,13 +268,19 @@ export function Combobox({
             <ul
               id={listboxId}
               role="listbox"
+              aria-label={label ?? searchPlaceholder}
               className={cn(
                 "overflow-y-auto overscroll-contain",
                 inline ? "max-h-[30dvh]" : "max-h-56"
               )}
             >
               {filteredOptions.length === 0 ? (
-                <li className="px-3 py-3 text-sm text-foreground-muted">
+                <li
+                  role="option"
+                  aria-disabled="true"
+                  aria-selected="false"
+                  className="px-3 py-3 text-sm text-foreground-muted"
+                >
                   {emptyMessage}
                 </li>
               ) : (
@@ -245,26 +292,23 @@ export function Combobox({
                       key={option.value}
                       role="option"
                       aria-selected={isSelected}
+                      id={filteredOptionId(index)}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => handleSelect(option.value)}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      className={cn(
+                        "flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-2 text-left text-sm transition-colors cursor-pointer",
+                        isActive &&
+                          "bg-surface-muted outline-2 -outline-offset-2 outline-primary",
+                        isSelected && "font-semibold text-primary"
+                      )}
                     >
-                      <button
-                        type="button"
-                        onClick={() => handleSelect(option.value)}
-                        onMouseEnter={() => setActiveIndex(index)}
-                        className={cn(
-                          "flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-2 text-left text-sm transition-colors cursor-pointer",
-                          isActive && "bg-surface-muted",
-                          isSelected && "font-semibold text-primary"
-                        )}
-                      >
-                        <span className="w-full break-words">
-                          {option.label}
+                      <span className="w-full break-words">{option.label}</span>
+                      {option.hint ? (
+                        <span className="text-xs font-normal text-foreground-muted">
+                          {option.hint}
                         </span>
-                        {option.hint ? (
-                          <span className="text-xs font-normal text-foreground-muted">
-                            {option.hint}
-                          </span>
-                        ) : null}
-                      </button>
+                      ) : null}
                     </li>
                   );
                 })
