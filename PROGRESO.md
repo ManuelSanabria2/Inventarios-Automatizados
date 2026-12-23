@@ -658,3 +658,49 @@ Los dispositivos físicos (Android, iPhone, tableta, portátil) no estuvieron di
 | Consola sin errores | Todos | Pendiente |
 
 Registrar resultados en esta sección al completar cada prueba.
+
+## Fase 9.8 · Documentación de producción, respaldos y entrega al cliente
+
+### 9.8.1 · Checklist de producción (`docs/PRODUCCION.md`)
+
+- **Archivos creados o modificados:**
+  - `docs/PRODUCCION.md` — checklist completo: proyecto Supabase de producción separado, migraciones aplicadas, variables de entorno en Vercel (producción y vista previa), dominio personalizado y HTTPS, URLs de redirección de autenticación, registros públicos deshabilitados, planes de Vercel y Supabase, límites de cuota de Gemini y plan de contingencia, respaldos y restauración, exportación de datos a Excel, monitoreo y alertas, prueba de humo en producción.
+  - `README.md` — se agregaron referencias a los nuevos documentos de docs/.
+- **Decisiones:** Supabase de producción separado del desarrollo. Las variables secretas (GEMINI_API_KEY) solo en servidor. Nunca subir `.env.local`. Los respaldos de Supabase no incluyen Storage (archivos de hojas).
+
+### 9.8.2 · Respaldos y exportación de datos
+
+- **Archivos creados:**
+  - `scripts/export-client-data.mjs` — exporta todas las tablas del cliente a archivos Excel individuales en `export/` (materiales, alias, técnicos, instalaciones, bodegas, movimientos, hojas, líneas de hojas, reglas).
+  - `package.json` — script `npm run export:client-data`.
+- **Decisiones:** El script usa la clave de servicio de Supabase (SERVICE_ROLE_KEY), que solo existe en el servidor de administración y nunca se sube al repositorio. Los respaldos automáticos de Supabase cubren la base de datos; los archivos de Storage requieren exportación periódica separada.
+
+### 9.8.3 · Manual de usuario (`docs/MANUAL.md`)
+
+- **Archivo creado:**
+  - `docs/MANUAL.md` — manual en español sencillo con 15 secciones: primer ingreso, cargar catálogo, cargar ingreso, registrar técnicos e instalaciones, asignar material, fotografiar bien una hoja (consejos de luz, plano, sombras, hoja completa, letra legible), subir y revisar lectura de IA, significado de alertas, confirmar hoja, crear reglas dependientes, anular hoja, reportes y exportación a Excel, consejos de uso diario y preguntas frecuentes.
+
+### 9.8.4 · Documento de entrega al cliente (`docs/ENTREGA.md`)
+
+- **Archivo creado:**
+  - `docs/ENTREGA.md` — alcance entregado, límites conocidos (IA puede equivocarse, revisión obligatoria, dependencia de servicios externos, uso de modelo externo con datos de la empresa), tratamiento de datos, datos del despliegue (tabla para completar), pasos de soporte y hoja de aceptación con firmas.
+
+### 9.8.5 · Prueba de humo en producción (pendiente, requiere cuenta real)
+
+| Prueba | Estado |
+|--------|--------|
+| Crear cuenta del propietario en producción | Pendiente |
+| Importar catálogo e ingreso | Pendiente |
+| Registrar técnico y asignar material | Pendiente |
+| Subir una hoja y confirmar | Pendiente |
+| Verificar saldos actualizados | Pendiente |
+| Anular una hoja y verificar reversión | Pendiente |
+
+Esta prueba debe ejecutarse con una cuenta real del cliente en el entorno de producción antes de abrir el acceso definitivo.
+
+### 9.8.6 · Verificación de calidad
+
+- `npm run typecheck` ✅
+- `npm run lint` ✅ (0 errores, 0 advertencias)
+- `npm run test` ✅ (554 pruebas)
+- `npm run build` ✅
