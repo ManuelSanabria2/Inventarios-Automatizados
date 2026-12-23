@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { AppShell } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
-import { StockImport } from "./stock-import";
+import dynamic from "next/dynamic";
+
+const StockImport = dynamic(() =>
+  import("./stock-import").then((mod) => mod.StockImport)
+, {
+  loading: () => <p>Cargando importador de ingresos…</p>,
+});
 
 export default async function Page() {
   await requireUser();

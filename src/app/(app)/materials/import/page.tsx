@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { AppShell } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
-import { CatalogImport } from "./catalog-import";
+import dynamic from "next/dynamic";
+
+const CatalogImport = dynamic(() =>
+  import("./catalog-import").then((mod) => mod.CatalogImport)
+, {
+  loading: () => <p>Cargando importador de catálogo…</p>,
+});
+
 export default async function ImportPage() {
   await requireUser();
   return (
