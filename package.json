@@ -18,7 +18,8 @@
     "check": "npm run lint && npm run typecheck && npm run coverage",
     "mvp:check": "node --conditions=react-server --import tsx scripts/check-mvp.ts",
     "eval": "node --conditions=react-server --import tsx scripts/eval-extraction.ts",
-    "db:types": "node scripts/db-types.mjs"
+    "db:types": "node scripts/db-types.mjs",
+    "export:client-data": "node scripts/export-client-data.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

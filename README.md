@@ -8,6 +8,9 @@ Sistema de control de inventarios para contratistas. Permite llevar el inventari
 - [Preparar el MVP al terminar las nueve fases](./PUESTA_EN_MARCHA.md)
 - [Evaluar las lecturas con hojas de referencia](./eval/README.md)
 - [PROGRESO.md](./PROGRESO.md): bitácora de decisiones, desviaciones, deuda pendiente y avances por prompt.
+- [docs/PRODUCCION.md](./docs/PRODUCCION.md): checklist de despliegue, variables de entorno, respaldos y monitoreo en producción.
+- [docs/MANUAL.md](./docs/MANUAL.md): manual de usuario en español sencillo.
+- [docs/ENTREGA.md](./docs/ENTREGA.md): documento de entrega al cliente (alcance, límites, tratamiento de datos, soporte).
 
 ## Requisitos previos
 
