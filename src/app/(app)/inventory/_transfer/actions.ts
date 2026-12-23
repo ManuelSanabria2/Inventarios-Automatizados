@@ -96,13 +96,11 @@ async function transfer(
             " " +
             shortage.unit +
             "."
-        : "Saldo insuficiente para " +
-            error.message.slice("INSUFFICIENT_STOCK: ".length) +
-            ". Actualiza los saldos.",
+        : "Saldo insuficiente. Actualiza los saldos.",
       shortage
     );
   }
-  if (error && messages[error.message])
+  if (error && Object.hasOwn(messages, error.message))
     return fail(error.message, messages[error.message] ?? "Revisa los datos.");
   const result = receipt.safeParse(data);
   if (error || !result.success || result.data.reference !== reference)

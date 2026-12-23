@@ -1,4 +1,5 @@
 "use server";
+import { checkImportLimit, importLimitError } from "@/lib/import-limit";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
@@ -32,6 +33,8 @@ export async function stockMaterials(
   if (!input.success)
     return fail("INVALID_CODES", "Revisa los códigos del archivo.");
   const db = await createClient();
+  const blocked = await checkImportLimit(db);
+  if (blocked) return blocked;
   const { data, error } = await db.rpc("stock_import_materials", {
     p_codes: input.data,
   });
@@ -64,6 +67,8 @@ export async function importStockIn(
     );
   const { text, importId, fileHash, planHash, batch: number, total } = ref.data;
   const db = await createClient();
+  const blocked = await checkImportLimit(db);
+  if (blocked) return blocked;
   const { data, error } = await db.rpc("import_stock_batch", {
     p_import_id: importId,
     p_reference: text,
@@ -78,6 +83,7 @@ export async function importStockIn(
       quantity: row.quantity,
     })),
   });
+  if (error?.message === "RATE_LIMIT") return importLimitError;
   if (error?.message === "INVALID_MATERIAL")
     return fail(
       "INVALID_MATERIAL",
@@ -103,6 +109,8 @@ export async function stockProgress(
   if (!ref.success)
     return fail("INVALID_REFERENCE", "La referencia no es válida.");
   const db = await createClient();
+  const blocked = await checkImportLimit(db);
+  if (blocked) return blocked;
   const { data, error } = await db
     .from("stock_imports")
     .select("import_id,completed_batches,total_batches,applied_rows,plan_hash")

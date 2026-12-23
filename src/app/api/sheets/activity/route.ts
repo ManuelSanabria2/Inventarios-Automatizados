@@ -13,7 +13,9 @@ const activity = z.object({
 
 export async function POST(request: Request) {
   await requireUser();
-  const watched = ids.safeParse(await request.json().catch(() => null));
+  const watched = ids
+    .max(500)
+    .safeParse(await request.json().catch(() => null));
   if (!watched.success) return new Response(null, { status: 400 });
   const db = await createClient();
   const { data, error } = await db.rpc("sheet_activity", {

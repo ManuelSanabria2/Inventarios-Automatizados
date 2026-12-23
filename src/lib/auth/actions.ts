@@ -78,7 +78,9 @@ function callback(recovery = false) {
 
 export async function login(form: FormData): Promise<Result> {
   await requireUser("guest");
-  const input = loginSchema.safeParse(Object.fromEntries(form));
+  const input = loginSchema.safeParse(
+    form instanceof FormData ? Object.fromEntries(form) : {}
+  );
   if (!input.success) return invalid(input.error.issues[0]?.message);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(input.data);
@@ -88,7 +90,9 @@ export async function login(form: FormData): Promise<Result> {
 
 export async function register(form: FormData): Promise<Result> {
   await requireUser("guest");
-  const input = registerSchema.safeParse(Object.fromEntries(form));
+  const input = registerSchema.safeParse(
+    form instanceof FormData ? Object.fromEntries(form) : {}
+  );
   if (!input.success) return invalid(input.error.issues[0]?.message);
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -106,7 +110,9 @@ export async function register(form: FormData): Promise<Result> {
 
 export async function recover(form: FormData): Promise<Result> {
   await requireUser("guest");
-  const input = recoverSchema.safeParse(Object.fromEntries(form));
+  const input = recoverSchema.safeParse(
+    form instanceof FormData ? Object.fromEntries(form) : {}
+  );
   if (!input.success) return invalid(input.error.issues[0]?.message);
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(
@@ -122,7 +128,9 @@ export async function recover(form: FormData): Promise<Result> {
 
 export async function resetPassword(form: FormData): Promise<Result> {
   await requireUser("session");
-  const input = resetSchema.safeParse(Object.fromEntries(form));
+  const input = resetSchema.safeParse(
+    form instanceof FormData ? Object.fromEntries(form) : {}
+  );
   if (!input.success) return invalid(input.error.issues[0]?.message);
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser(input.data);
@@ -133,7 +141,9 @@ export async function resetPassword(form: FormData): Promise<Result> {
 export async function onboard(form: FormData): Promise<Result> {
   const { profile } = await requireUser("session");
   if (profile) redirect("/dashboard");
-  const input = onboardingSchema.safeParse(Object.fromEntries(form));
+  const input = onboardingSchema.safeParse(
+    form instanceof FormData ? Object.fromEntries(form) : {}
+  );
   if (!input.success) return invalid(input.error.issues[0]?.message);
   const supabase = await createClient();
   const { error } = await supabase.rpc("bootstrap_organization", {

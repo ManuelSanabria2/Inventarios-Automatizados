@@ -1,4 +1,5 @@
 "use server";
+import { checkImportLimit, importLimitError } from "@/lib/import-limit";
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -29,6 +30,8 @@ export async function checkCatalogCodes(
   if (!input.success)
     return failure("INVALID_CODES", "Revisa los códigos del archivo.");
   const db = await createClient();
+  const blocked = await checkImportLimit(db);
+  if (blocked) return blocked;
   const { data, error } = await db.rpc("catalog_existing_codes", {
     p_codes: input.data,
   });
@@ -68,7 +71,10 @@ export async function importCatalog(
       },
     };
   const db = await createClient();
+  const blocked = await checkImportLimit(db);
+  if (blocked) return blocked;
   const { data, error } = await db.rpc("import_catalog", { p_rows: validRows });
+  if (error?.message === "RATE_LIMIT") return importLimitError;
   if (error)
     return failure(
       "IMPORT_FAILED",

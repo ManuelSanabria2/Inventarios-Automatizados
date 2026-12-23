@@ -1,14 +1,19 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { importStockIn, stockMaterials, stockProgress } from "./actions";
 import { describeBatches } from "@/lib/domain/excel/stock-import";
-const { rpc, requireUser, from } = vi.hoisted(() => ({
+const { limit, rpc, requireUser, from } = vi.hoisted(() => ({
   rpc: vi.fn(),
+  limit: vi.fn(),
   requireUser: vi.fn(),
   from: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({ requireUser }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ rpc, from }),
+  createClient: async () => ({
+    rpc: (name: string, args: unknown) =>
+      name === "take_import_slot" ? limit(args) : rpc(name, args),
+    from,
+  }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const ref = {
@@ -35,6 +40,7 @@ const progress = {
 };
 beforeEach(() => {
   vi.resetAllMocks();
+  limit.mockResolvedValue({ data: true, error: null });
   requireUser.mockResolvedValue({ orgId: "empresa" });
   rpc.mockResolvedValue({ data: progress, error: null });
 });
@@ -153,3 +159,26 @@ it.each([
     expect(rpc).not.toHaveBeenCalled();
   }
 );
+
+it("detiene consultas y escrituras si se agota la cuota del usuario", async () => {
+  limit.mockResolvedValue({ data: false, error: null });
+  const results = await Promise.all([
+    importStockIn([row], ref),
+    stockMaterials(["T01"]),
+    stockProgress(ref),
+  ]);
+  for (const result of results)
+    expect(result).toMatchObject({ ok: false, error: { code: "RATE_LIMIT" } });
+  expect(limit).toHaveBeenCalledWith({ p_scope: "action" });
+  expect(rpc).not.toHaveBeenCalled();
+});
+it("no importa ni expone detalles si falla la reserva", async () => {
+  limit.mockRejectedValue(new Error("detalle privado"));
+  const result = await importStockIn([row], ref);
+  expect(result).toMatchObject({
+    ok: false,
+    error: { code: "LIMIT_UNAVAILABLE" },
+  });
+  expect(JSON.stringify(result)).not.toContain("detalle privado");
+  expect(rpc).not.toHaveBeenCalled();
+});

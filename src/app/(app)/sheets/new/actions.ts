@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { downloadOriginal } from "@/lib/download-original";
 import { requireUser } from "@/lib/auth/session";
 import { getPublicEnv } from "@/lib/env.public";
 import { createClient } from "@/lib/supabase/server";
@@ -82,6 +83,25 @@ async function persist(
     return fail(
       "El tamaño o tipo almacenado no coincide con el archivo preparado."
     );
+  try {
+    await downloadOriginal(
+      db,
+      orgId,
+      file.id,
+      {
+        mime_type: file.mime,
+        storage_path: path,
+        file_size: size,
+        file_hash: file.hash,
+      },
+      getPublicEnv().MAX_UPLOAD_MB
+    );
+  } catch {
+    return fail(
+      "No se pudo verificar el contenido del archivo. Revisa el original y vuelve a intentarlo.",
+      true
+    );
+  }
   const args = {
     p_id: file.id,
     p_filename: file.filename,

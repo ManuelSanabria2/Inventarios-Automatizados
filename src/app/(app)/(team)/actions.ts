@@ -43,7 +43,9 @@ export async function saveTechnician(
   fields: FormData
 ): Promise<Result> {
   const { orgId } = await requireUser();
-  const parsed = technicianSchema.safeParse(Object.fromEntries(fields));
+  const parsed = technicianSchema.safeParse(
+    fields instanceof FormData ? Object.fromEntries(fields) : {}
+  );
   if (!parsed.success)
     return fail(
       "INVALID_INPUT",
@@ -65,7 +67,9 @@ export async function saveInstallation(
   fields: FormData
 ): Promise<Result> {
   const { orgId } = await requireUser();
-  const parsed = installationSchema.safeParse(Object.fromEntries(fields));
+  const parsed = installationSchema.safeParse(
+    fields instanceof FormData ? Object.fromEntries(fields) : {}
+  );
   if (!parsed.success)
     return fail(
       "INVALID_INPUT",

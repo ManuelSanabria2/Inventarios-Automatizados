@@ -11,7 +11,11 @@ import {
   type SearchParams,
 } from "@/lib/domain/materials";
 import { localTime } from "@/lib/domain/inventory";
-import { bucket, thumbnailPath } from "@/lib/domain/sheet-files";
+import {
+  signedUrlSeconds,
+  bucket,
+  thumbnailPath,
+} from "@/lib/domain/sheet-files";
 import { RetryReading } from "./retry";
 import { Reupload } from "./reupload";
 import { isStuck, statusLabel, noItems, illegible } from "./status";
@@ -53,7 +57,9 @@ export default async function Sheets({
   const previews = new Map<string, string>();
   if (data.length) {
     const paths = data.map((sheet) => thumbnailPath(orgId, sheet.id));
-    const signed = await db.storage.from(bucket).createSignedUrls(paths, 600);
+    const signed = await db.storage
+      .from(bucket)
+      .createSignedUrls(paths, signedUrlSeconds);
     for (const entry of signed.data ?? [])
       if (entry.path && entry.signedUrl)
         previews.set(entry.path, entry.signedUrl);

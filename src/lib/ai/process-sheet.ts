@@ -1,11 +1,5 @@
 import "server-only";
-import { createHash } from "node:crypto";
-import {
-  bucket,
-  checkSignature,
-  sheetPath,
-  storedType,
-} from "@/lib/domain/sheet-files";
+import { downloadOriginal } from "@/lib/download-original";
 import { getServerEnv } from "@/lib/env";
 import type { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/types/database";
@@ -15,43 +9,6 @@ import { extractSheet, ExtractionError } from "./gemini-client";
 type Db = Awaited<ReturnType<typeof createClient>>;
 type Attempt =
   Database["public"]["Functions"]["start_sheet_extraction"]["Returns"][number];
-
-async function downloadOriginal(
-  db: Db,
-  orgId: string,
-  id: string,
-  item: Attempt
-) {
-  const mimeType = storedType.parse(item.mime_type);
-  if (
-    item.storage_path !== sheetPath(orgId, id, mimeType) ||
-    item.file_size < 1 ||
-    item.file_size > getServerEnv().MAX_UPLOAD_MB * 1024 * 1024
-  )
-    throw new Error("INVALID_FILE");
-  const { data, error } = await db.storage.from(bucket).download(
-    item.storage_path,
-    {},
-    {
-      cache: "no-store",
-      signal: AbortSignal.timeout(20_000),
-    }
-  );
-  if (
-    error ||
-    !data ||
-    data.size !== item.file_size ||
-    data.type.split(";")[0] !== mimeType
-  )
-    throw new Error("INVALID_FILE");
-  const bytes = new Uint8Array(await data.arrayBuffer());
-  if (
-    !checkSignature(bytes, mimeType) ||
-    createHash("sha256").update(bytes).digest("hex") !== item.file_hash
-  )
-    throw new Error("INVALID_FILE");
-  return { bytes, mimeType };
-}
 
 const messages = {
   DOWNLOAD_FAILED:
@@ -72,7 +29,13 @@ export async function processSheet(
   const start = Date.now();
   let stage: keyof typeof messages = "DOWNLOAD_FAILED";
   try {
-    const file = await downloadOriginal(db, orgId, id, item);
+    const file = await downloadOriginal(
+      db,
+      orgId,
+      id,
+      item,
+      getServerEnv().MAX_UPLOAD_MB
+    );
     stage = "AI_UNAVAILABLE";
     const result = await extractSheet(file);
     stage = "MATCH_FAILED";

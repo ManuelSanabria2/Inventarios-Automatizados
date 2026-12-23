@@ -29,7 +29,9 @@ export async function saveMaterial(
   const { orgId } = await requireUser();
   if (id !== null && !z.uuid().safeParse(id).success)
     return failure("El material no es válido.");
-  const parsed = materialSchema.safeParse(Object.fromEntries(form));
+  const parsed = materialSchema.safeParse(
+    form instanceof FormData ? Object.fromEntries(form) : {}
+  );
   if (!parsed.success)
     return failure(parsed.error.issues[0]?.message ?? "Revisa los datos.");
   const db = await createClient();
@@ -87,14 +89,12 @@ export async function addAlias(
   const parsed = aliasSchema.safeParse({ materialId, alias });
   if (!parsed.success) return failure("Escribe un alias válido.");
   const db = await createClient();
-  const { error } = await db
-    .from("material_aliases")
-    .insert({
-      org_id: orgId,
-      material_id: materialId,
-      alias: parsed.data.alias,
-      source: "manual",
-    });
+  const { error } = await db.from("material_aliases").insert({
+    org_id: orgId,
+    material_id: materialId,
+    alias: parsed.data.alias,
+    source: "manual",
+  });
   if (error?.code === "23505") {
     const { data } = await db
       .rpc("alias_owner", { p_alias: parsed.data.alias })

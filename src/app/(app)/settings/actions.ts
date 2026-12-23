@@ -7,7 +7,9 @@ import type { Result } from "@/lib/auth/actions";
 
 export async function saveSettings(form: FormData): Promise<Result> {
   await requireUser();
-  const parsed = settingsSchema.safeParse(Object.fromEntries(form));
+  const parsed = settingsSchema.safeParse(
+    form instanceof FormData ? Object.fromEntries(form) : {}
+  );
   if (!parsed.success)
     return {
       ok: false,

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { NextResponse } from "next/server";
 import { getPublicEnv } from "@/lib/env.public";
 
@@ -17,7 +18,11 @@ export async function GET() {
       }
     );
 
-    if (!response.ok || (await response.json()).name !== "GoTrue") {
+    if (
+      !response.ok ||
+      !z.object({ name: z.literal("GoTrue") }).safeParse(await response.json())
+        .success
+    ) {
       return NextResponse.json(
         {
           ok: false,

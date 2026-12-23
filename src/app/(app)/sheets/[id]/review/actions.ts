@@ -7,7 +7,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getOrgSettings } from "@/lib/org-settings";
 import { historicalLimit } from "@/lib/domain/validations";
 import { draftSchema, headerSchema, parsedQuantity } from "@/lib/domain/review";
-import { bucket, sheetPath, storedType } from "@/lib/domain/sheet-files";
+import {
+  signedUrlSeconds,
+  bucket,
+  sheetPath,
+  storedType,
+} from "@/lib/domain/sheet-files";
 
 const inputs = z.object({
   catalog: z.array(
@@ -83,7 +88,7 @@ export async function originalUrl(id: string) {
     return null;
   const result = await db.storage
     .from(bucket)
-    .createSignedUrl(data.storage_path, 300);
+    .createSignedUrl(data.storage_path, signedUrlSeconds);
   return result.data?.signedUrl ?? null;
 }
 

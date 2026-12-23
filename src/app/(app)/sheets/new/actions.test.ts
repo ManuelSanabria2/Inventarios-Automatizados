@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { beforeEach, it, expect, vi } from "vitest";
 import { registerSheet, registerReplacement } from "./actions";
 const { requireUser, info, from, rpc } = vi.hoisted(() => ({
@@ -16,19 +17,26 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const orgId = "0a8cc034-bebc-435e-815b-5a3ad750fac8";
 const id = "04a1db2a-b87b-438a-a15f-8cc982ab0ef4";
+const bytes = new Uint8Array(4000);
+bytes.set([255, 216, 255]);
+const download = vi.fn();
 const input = {
   id,
   technicianId: "04a1db2a-b87b-438a-a15f-8cc982ab0ef7",
   filename: "obra.png",
   size: 4000,
   mime: "image/jpeg",
-  hash: "a".repeat(64),
+  hash: createHash("sha256").update(bytes).digest("hex"),
   allowDuplicate: false,
 };
 beforeEach(() => {
   vi.resetAllMocks();
   requireUser.mockResolvedValue({ orgId });
-  from.mockReturnValue({ info });
+  from.mockReturnValue({ info, download });
+  download.mockResolvedValue({
+    data: new Blob([bytes], { type: "image/jpeg" }),
+    error: null,
+  });
   info.mockResolvedValue({
     data: { size: 4000, contentType: "image/jpeg" },
     error: null,
@@ -108,5 +116,32 @@ it("una subida fallida no solicita descartar el original", async () => {
       })
     ).ok
   ).toBe(false);
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+it("rechaza un tipo falso aunque coincidan tamaño, MIME declarado y hash", async () => {
+  const fake = new Uint8Array(4000);
+  download.mockResolvedValue({
+    data: new Blob([fake], { type: "image/jpeg" }),
+    error: null,
+  });
+  expect(
+    (
+      await registerSheet({
+        ...input,
+        hash: createHash("sha256").update(fake).digest("hex"),
+      })
+    ).ok
+  ).toBe(false);
+  expect(rpc).not.toHaveBeenCalled();
+});
+it("bloquea un original mayor al límite antes de descargarlo", async () => {
+  expect((await registerSheet({ ...input, size: 15728641 })).ok).toBe(false);
+  expect(download).not.toHaveBeenCalled();
+});
+it("rechaza un hash válido que no coincide con el objeto", async () => {
+  expect((await registerSheet({ ...input, hash: "a".repeat(64) })).ok).toBe(
+    false
+  );
   expect(rpc).not.toHaveBeenCalled();
 });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+export const signedUrlSeconds = 300;
 export const bucket = "sheet-files";
 export const allowedTypes = [
   "image/jpeg",

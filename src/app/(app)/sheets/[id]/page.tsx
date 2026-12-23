@@ -1,4 +1,4 @@
-import { bucket } from "@/lib/domain/sheet-files";
+import { signedUrlSeconds, bucket } from "@/lib/domain/sheet-files";
 import { RetryReading } from "../retry";
 import { Reupload } from "../reupload";
 import { ObserveProcessing } from "@/components/domain/sheet-activity";
@@ -132,7 +132,9 @@ async function SheetDetails({ params, searchParams }: Props) {
   const { data: signedFile } = sheet.storage_path.startsWith(
     orgId + "/" + id + "/"
   )
-    ? await db.storage.from(bucket).createSignedUrl(sheet.storage_path, 300)
+    ? await db.storage
+        .from(bucket)
+        .createSignedUrl(sheet.storage_path, signedUrlSeconds)
     : { data: null };
   const { data: overview } = await db
     .from("sheet_overview")

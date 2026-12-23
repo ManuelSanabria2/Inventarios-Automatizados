@@ -33,7 +33,7 @@ export const publicEnvSchema = z.object({
       })
       .int("MAX_UPLOAD_MB debe ser un número entero.")
       .positive("MAX_UPLOAD_MB debe ser mayor que cero.")
-      .max(100, "MAX_UPLOAD_MB no puede superar 100 MB.")
+      .max(15, "MAX_UPLOAD_MB no puede superar el límite de Storage de 15 MB.")
       .default(15)
   ),
 });

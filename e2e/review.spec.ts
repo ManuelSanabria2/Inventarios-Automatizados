@@ -23,6 +23,7 @@ let rejectSave = false;
 let photo: Buffer;
 const pdf = readFileSync("eval/examples/hoja-1.pdf");
 const uploads = new Map<string, { bytes: Buffer; mime: string }>();
+const signingLifetimes: number[] = [];
 const rpc: Record<string, string[]> = {
   catalog_existing_codes: ["p_codes"],
   import_catalog: ["p_rows"],
@@ -69,6 +70,7 @@ const rpc: Record<string, string[]> = {
   sheet_matching_context: ["p_id", "p_started_at", "p_texts", "p_codes"],
   finish_sheet_extraction: ["p_id", "p_started_at", "p_result"],
   dashboard_summary: [],
+  take_import_slot: ["p_scope"],
   report_data: ["p_kind", "p_filter", "p_from", "p_to"],
   low_stock_catalog: ["p_search"],
   sheet_activity: ["p_watched"],
@@ -120,6 +122,14 @@ const server = createServer(async (req, res) => {
         token_type: "bearer",
         user,
       });
+    }
+    if (
+      req.method === "POST" &&
+      url.pathname.startsWith("/storage/v1/object/sign/")
+    ) {
+      const { expiresIn } = JSON.parse((await readBody()).toString());
+      signingLifetimes.push(expiresIn);
+      if (expiresIn !== 300) return json({ error: "EXPIRES_IN" }, 400);
     }
     if (url.pathname === "/storage/v1/object/sign/sheet-files") return json([]);
     const key = url.pathname.split("/sheet-files/")[1];
@@ -378,6 +388,47 @@ async function setSession(page: Page, baseURL: string) {
     });
   });
 }
+test("cabeceras de seguridad y visor de PDF con firma corta", async ({
+  page,
+}) => {
+  const violations: string[] = [];
+  await page.exposeFunction("recordViolation", (directive: string) =>
+    violations.push(directive)
+  );
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) => {
+      if (
+        "recordViolation" in window &&
+        typeof window.recordViolation === "function"
+      )
+        window.recordViolation(e.effectiveDirective);
+    });
+  });
+  const first = await page.goto("/dashboard");
+  const policy = first!.headers()["content-security-policy"]!;
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect(policy).toContain("http://127.0.0.1:54590");
+  const nonce = policy.match(/'nonce-([^']+)'/)?.[1];
+  expect(nonce).toBeTruthy();
+  const response = await page.goto(path);
+  const headers = response!.headers();
+  expect(headers["content-security-policy"]).not.toContain(
+    "'nonce-" + nonce + "'"
+  );
+  expect(headers["permissions-policy"]).toContain("camera=(self)");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["referrer-policy"]).toBe("no-referrer");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  if (process.env.DASHBOARD_PRODUCTION === "1")
+    expect(headers["content-security-policy"]).not.toContain("'unsafe-eval'");
+  await expect(page.getByRole("img", { name: "Página 1" })).toHaveCSS(
+    "opacity",
+    "1",
+    { timeout: 20000 }
+  );
+  expect(signingLifetimes).toContain(300);
+  expect(violations).toEqual([]);
+});
 test("revisar a 360 px, recuperar el borrador y confirmar una sola vez", async ({
   page,
 }) => {

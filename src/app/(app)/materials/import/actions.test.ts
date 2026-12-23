@@ -1,13 +1,17 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { importCatalog } from "./actions";
+import { importCatalog, checkCatalogCodes } from "./actions";
 
-const { rpc, requireUser } = vi.hoisted(() => ({
+const { limit, rpc, requireUser } = vi.hoisted(() => ({
   rpc: vi.fn(),
+  limit: vi.fn(),
   requireUser: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({ requireUser }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ rpc }),
+  createClient: async () => ({
+    rpc: (name: string, args: unknown) =>
+      name === "take_import_slot" ? limit(args) : rpc(name, args),
+  }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -23,6 +27,7 @@ const row = {
 const summary = { created: 1, updated: 0, rejected: [], aliasConflicts: 0 };
 beforeEach(() => {
   vi.resetAllMocks();
+  limit.mockResolvedValue({ data: true, error: null });
   requireUser.mockResolvedValue({ orgId: "propia" });
   rpc.mockResolvedValue({ data: summary, error: null });
 });
@@ -127,5 +132,27 @@ it("no presenta un lote fallido como guardado", async () => {
 it("una sesión que no supera requireUser no llega a la base", async () => {
   requireUser.mockRejectedValue(new Error("login"));
   await expect(importCatalog([row])).rejects.toThrow("login");
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+it("detiene consultas y escrituras si se agota la cuota del usuario", async () => {
+  limit.mockResolvedValue({ data: false, error: null });
+  const results = await Promise.all([
+    importCatalog([row]),
+    checkCatalogCodes(["M1"]),
+  ]);
+  for (const result of results)
+    expect(result).toMatchObject({ ok: false, error: { code: "RATE_LIMIT" } });
+  expect(limit).toHaveBeenCalledWith({ p_scope: "action" });
+  expect(rpc).not.toHaveBeenCalled();
+});
+it("no importa ni expone detalles si falla la reserva", async () => {
+  limit.mockRejectedValue(new Error("detalle privado"));
+  const result = await importCatalog([row]);
+  expect(result).toMatchObject({
+    ok: false,
+    error: { code: "LIMIT_UNAVAILABLE" },
+  });
+  expect(JSON.stringify(result)).not.toContain("detalle privado");
   expect(rpc).not.toHaveBeenCalled();
 });
