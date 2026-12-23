@@ -76,6 +76,13 @@ function callback(recovery = false) {
     .href;
 }
 
+// Ir directo al alta si falta la empresa. Si el proxy redirige la respuesta de
+// una acción, la URL queda en /dashboard y el formulario de alta no se envía.
+async function home(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data: orgId, error } = await supabase.rpc("current_org_id");
+  return error || orgId ? "/dashboard" : "/onboarding";
+}
+
 export async function login(form: FormData): Promise<Result> {
   await requireUser("guest");
   const input = loginSchema.safeParse(
@@ -85,7 +92,7 @@ export async function login(form: FormData): Promise<Result> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(input.data);
   if (error) return authError(error.code);
-  redirect("/dashboard");
+  redirect(await home(supabase));
 }
 
 export async function register(form: FormData): Promise<Result> {
@@ -135,7 +142,7 @@ export async function resetPassword(form: FormData): Promise<Result> {
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser(input.data);
   if (error) return authError(error.code);
-  redirect("/dashboard");
+  redirect(await home(supabase));
 }
 
 export async function onboard(form: FormData): Promise<Result> {
