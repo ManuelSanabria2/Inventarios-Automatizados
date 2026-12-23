@@ -307,3 +307,27 @@ export function EllipsisHorizontalIcon({
     </svg>
   );
 }
+
+export function RefreshCwIcon({
+  className = "h-5 w-5",
+  ...props
+}: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M1 4v6a5 5 0 0 0 5 5h10" />
+      <path d="M23 4v-6a5 5 0 0 0-5-5h-6" />
+      <path d="M20 4v9" />
+      <path d="M23 4h-9" />
+    </svg>
+  );
+}

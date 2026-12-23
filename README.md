@@ -101,11 +101,10 @@ El proyecto está preparado para desplegarse en **Vercel** conectado a **Supabas
   npm run lint
   ```
 
-- Verificación completa (lint + typecheck + test):
-
-  ```bash
-  npm run check
-  ```
+- `npm run check` ejecuta ESLint, TypeScript y Vitest con cobertura. Falla si las líneas cubiertas de `src/lib/domain` bajan del 90 %. Para repetir solo las pruebas con cobertura, usa `npm run coverage` y abre `coverage/index.html`.
+- `npm run test:e2e` ejecuta Playwright en móvil y escritorio con Chrome. La base de datos de prueba se crea en memoria. Los puertos locales 3348 y 54590 deben estar libres. Las pruebas usan datos ficticios y una respuesta de extracción fija. No requieren cuentas externas.
+- `npm run test:a11y` genera una compilación de producción con los valores locales de prueba y mide con Lighthouse cinco pantallas en móvil. Los informes HTML quedan en `test-results/lighthouse/`. Antes de desplegar vuelve a compilar con las variables del entorno de destino.
+- [GitHub Actions](.github/workflows/ci.yml) ejecuta estos controles en cada push y solicitud de cambios. Instala Chromium con `npx playwright install --with-deps chromium` y usa `PLAYWRIGHT_CHANNEL=chromium`. En GitHub, abre **Actions → Pruebas de inventario → Artifacts** para descargar los informes durante siete días.
 
 - Compilación de producción:
 

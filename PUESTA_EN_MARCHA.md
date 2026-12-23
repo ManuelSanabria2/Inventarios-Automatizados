@@ -1,6 +1,6 @@
 # Preparar el MVP al terminar las nueve fases
 
-**Estado al cierre de 9.1 · Pendiente de puesta en marcha.** El proyecto funciona en pruebas locales con servicios simulados. Aún no se ha comprobado la lectura de hojas reales ni el despliegue en las cuentas del cliente. Actualizar esta lista al terminar cada fase y repetirla antes de entregar.
+**Estado al cierre de 9.2 · Pendiente de puesta en marcha.** El proyecto funciona en pruebas locales con servicios simulados. Aún no se ha comprobado la lectura de hojas reales ni el despliegue en las cuentas del cliente. Actualizar esta lista al terminar cada fase y repetirla antes de entregar.
 
 **No hace falta una segunda base de datos en Vercel.** Supabase proporciona PostgreSQL, autenticación y almacenamiento privado. Vercel ejecuta Next.js y las rutas del servidor. La ruta de lectura envía el documento a Gemini. GitHub conserva el código. La lectura por sí sola nunca descuenta inventario.
 
@@ -33,7 +33,7 @@ La revisión se basa en [la especificación](INSTRUCCIONES.md), [la bitácora](P
 | 6 · Detección   | Resolución de materiales, reglas configurables, 13 alertas y consulta de revisión por hoja                         | Validar umbrales con el contratista y completar la métrica de catálogo                                         |
 | 7 · Revisión    | Estados en vivo, recuperación de fallos, revisión, confirmación, saldo y anulación con motivo                      | Probar en teléfono con Supabase real y revisar los permisos del libro, la confirmación y la anulación          |
 | 8 · Seguimiento | Inicio, cinco reportes, filtros, inventario al cierre de un día y exportación completa a Excel                     | Medir en red móvil y contrastar saldos, fechas y archivos de Excel con el contratista                          |
-| 9 · Entrega     | Auditoría local de permisos, cabeceras, archivos, cuotas y dependencias                                            | Repetir el recorrido móvil en Supabase real, validar permisos, desplegar y obtener aceptación del cliente      |
+| 9 · Entrega     | Auditoría local, pruebas de regresión, cobertura, accesibilidad y GitHub Actions                                            | Repetir el recorrido móvil en Supabase real, validar permisos, desplegar y obtener aceptación del cliente      |
 
 **Recorrido móvil local.** Ejecutar `npm run test:e2e` con Chrome instalado y los puertos 3348 y 54590 libres. Playwright inicia Next.js, prepara una base temporal con las migraciones y usa datos ficticios. Comprueba inicio de sesión, dos importaciones Excel, asignación, subida, lectura simulada, revisión, confirmación, saldos y recuperación tras fallos. El simulador de Auth y Storage solo escucha en el equipo local. La prueba establece `INVENTORY_TEST_EXTRACTION=playwright` en su propio servidor. Dejar esta variable sin definir en desarrollo normal y en Vercel. No se necesita una clave real para la prueba.
 
@@ -89,7 +89,7 @@ npx supabase db push --remote
 npx supabase migration list --remote
 ```
 
-4. Ejecuta [scripts/verify-mvp.sql](scripts/verify-mvp.sql) en el editor SQL. Sus siete controles de solo lectura deben dar `true`. Comprueba además que el bucket `sheet-files` es privado, que admite el tamaño elegido y que un usuario de otra organización no puede abrir el archivo. Estas consultas no sustituyen las pruebas de aislamiento.
+4. Ejecuta [scripts/verify-mvp.sql](scripts/verify-mvp.sql) en el editor SQL. Sus once controles de solo lectura deben dar `true`. Comprueba además que el bucket `sheet-files` es privado, que admite el tamaño elegido y que un usuario de otra organización no puede abrir el archivo. Estas consultas no sustituyen las pruebas de aislamiento.
 5. Reserva `supabase/seed.sql`, las pruebas de `supabase/tests/` y `scripts/inventory-500.sql` para bases desechables de desarrollo. Nunca uses reset, datos de demostración ni `--include-seed` sobre la base del contratista.
 
 ### C. Validar la lectura antes de confiar en ella
@@ -116,6 +116,8 @@ npx supabase migration list --remote
 5. Revisar en el dominio final las cabeceras y la consola del navegador. Confirmar que un sitio externo no puede enmarcar la aplicación. Repetir el ensayo con dos empresas, comprobar las cuotas de importación y lectura y revisar permisos de Storage antes de autorizar el primer documento real.
 
 ## 4. Prueba de aceptación y salida a producción
+
+- [ ] **Calidad de la versión.** Verificar que el último commit de la rama elegida tenga en verde el flujo [Pruebas de inventario](.github/workflows/ci.yml). Comprobar en un teléfono físico el foco, el zoom y los avisos de guardado con TalkBack o VoiceOver. En escritorio recorrer una revisión sin ratón, elegir material con las flechas, cancelar con Escape y comprobar que vuelve el foco. Repetir con tema oscuro. Las [instrucciones locales](README.md#cómo-correr-las-pruebas-y-verificaciones) incluyen los informes.
 
 Haz la prueba con datos ficticios en el entorno de pruebas antes de importar existencias reales.
 
