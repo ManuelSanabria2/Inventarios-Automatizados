@@ -38,11 +38,15 @@ it("compara la función SQL migrada y TypeScript sobre la misma tabla de referen
 const sqlTests = readdirSync("supabase/tests").filter(
   (name) => name.endsWith(".sql") && name !== "ledger.sql"
 );
-it.each(sqlTests)("comprueba %s en PostgreSQL", async (name) => {
-  try {
-    await db.exec(readFileSync("supabase/tests/" + name, "utf8"));
-  } catch (error) {
-    await db.exec("rollback");
-    throw error;
-  }
-});
+for (const name of sqlTests) {
+  // El catálogo importa y vuelve a importar 1.000 materiales con alias en PGlite.
+  const options = name === "import_catalog.sql" ? { timeout: 15000 } : {};
+  it(`comprueba ${name} en PostgreSQL`, options, async () => {
+    try {
+      await db.exec(readFileSync("supabase/tests/" + name, "utf8"));
+    } catch (error) {
+      await db.exec("rollback");
+      throw error;
+    }
+  });
+}
