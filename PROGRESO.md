@@ -600,3 +600,61 @@ Las dos rutas GET son públicas por diseño. Exigir una sesión previa en el cal
 ### Antes de abrir el acceso al cliente
 
 [Lista de producción](PUESTA_EN_MARCHA.md#puerta-de-seguridad-para-producción). Activar confirmación de correo y SMTP antes del alta. Configurar el origen HTTPS y las dos rutas exactas del callback, crear y verificar la cuenta del cliente, completar la organización y cerrar los registros públicos en Supabase Auth. Comprobar que falla una nueva alta y que funcionan el ingreso y la recuperación del propietario.
+
+## Fase 9.7 · PWA, conectividad, rendimiento e índices
+
+### 9.7.1 · PWA instalable
+
+- **Archivos creados o modificados:**
+  - `public/manifest.json` — manifiesto con nombre "Inventario para Contratistas", `display: standalone`, `theme_color: #0f172a`, íconos 192/512/maskable/180.
+  - `public/sw.js` — service worker mínimo que precacha solo recursos estáticos (`/`, `/offline`, `/manifest.json`, íconos, `favicon.ico`) y nunca datos de negocio (`/api/*`, Storage de Supabase).
+  - `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `icon-180.png` — íconos generados (origen SVG en `*.svg`).
+  - `scripts/generate-icons.mjs` — generador de PNG a partir de diseño base.
+  - `src/app/layout.tsx` — `<link rel="manifest">`, `<link rel="apple-touch-icon">`, meta tags PWA, `<PwaRegistration />`.
+  - `src/components/ui/pwa-registration.tsx` — registro del service worker y captura de `beforeinstallprompt`.
+  - `src/app/offline/page.tsx` — página "sin conexión" amable con botón de reintentar.
+- **Decisiones:** Service worker sin plugin de PWA (incompatible con Next.js 16/Turbopack). Estrategia cache-first para estáticos, network-first para el resto, fallback a `/offline`. Nunca se cachean datos de negocio.
+- **Qué debe probar el humano a mano:** Instalar desde el navegador del celular (prompt "Agregar a pantalla de inicio"); navegar sin red y verificar que aparece `/offline`.
+
+### 9.7.2 · Avisos de conexión y reintento de subidas
+
+- **Archivos creados o modificados:**
+  - `src/lib/connection.ts` — hook `useOnlineStatus()` que escucha `online`/`offline`.
+  - `src/components/ui/offline-banner.tsx` — banner discreto (ámbar, fijo arriba) que aparece solo sin red.
+  - `src/components/ui/offline-banner.tsx` integrado en `src/components/ui/app-shell.tsx` (visible en todas las páginas).
+  - `src/components/ui/icons.tsx` — se agregó `WifiOffIcon` y `RefreshCwIcon`.
+  - `src/app/(app)/sheets/new/upload-form.tsx` — botón de subir deshabilitado sin red con mensaje claro; `useEffect` que reintenta subidas pendientes al recuperar la conexión; `OfflineBanner` en el formulario.
+- **Decisiones:** El banner es global vía `AppShell`. Las subidas pendientes se reintentan automáticamente al evento `online` usando refs para evitar problemas de dependencias de React. Los Blobs preparados se mantienen en memoria (no persisten entre recargas de página).
+- **Qué debe probar el humano a mano:** Activar modo avión y verificar el banner; intentar subir sin red y ver el mensaje claro; recuperar la conexión y verificar que las subidas se reintentan solas.
+
+### 9.7.3 · Rendimiento (carga diferida y bundle)
+
+- **Archivos creados o modificados:**
+  - `src/app/(app)/materials/import/page.tsx` — `CatalogImport` cargado con `next/dynamic` (solo al entrar a importar catálogo).
+  - `src/app/(app)/inventory/import/page.tsx` — `StockImport` cargado con `next/dynamic` (solo al entrar a importar ingresos).
+  - `src/lib/pdf.ts` — ya usaba `import()` dinámico para `pdfjs-dist` (sin cambios).
+  - `src/app/(app)/reports/report.tsx` — ya usaba `await import()` dinámico para `xlsx` al exportar (sin cambios).
+- **Decisiones:** `xlsx` y `pdfjs-dist` solo se cargan cuando el usuario las necesita (importar catálogo/ingresos, exportar reportes, abrir PDF). No se instaló `@next/bundle-analyzer` porque es incompatible con Turbopack (Next.js 16). Las rutas principales ya no incluyen `xlsx` en el bundle inicial.
+- **Qué debe probar el humano a mano:** Navegar a las rutas principales (`/`, `/dashboard`, `/sheets`, `/materials`, `/inventory`) y verificar que cargan rápido. Abrir importación de catálogo e ingresos y verificar que `xlsx` se carga solo entonces. Abrir un PDF y verificar que `pdfjs-dist` se carga solo entonces.
+
+### 9.7.4 · Índices de base de datos
+
+- **Archivos creados:**
+  - `supabase/migrations/20261223000000_performance_indexes.sql` — índices para `inventory_movements(org_id, warehouse_id, material_id)`, `inventory_movements(org_id, created_at)`, `sheets(org_id, status, created_at)`, `sheets(org_id, technician_id)`, `sheet_lines(sheet_id, status)`, `material_rules(org_id, is_active)`, `extraction_limits(org_id)`.
+- **Decisiones:** Índices `IF NOT EXISTS` para ser idempotentes. Cubren consultas de saldos (`stock_balances`), listado de hojas, reglas de materiales y límites de extracción. No se pudo ejecutar EXPLAIN contra Supabase real; validar en entorno de pruebas antes de producción.
+- **Qué debe probar el humano a mano:** Aplicar la migración en Supabase de pruebas y ejecutar `scripts/verify-mvp.sql` (once controles deben dar true).
+
+### 9.7.5 · Pruebas manuales pendientes (tarea 5)
+
+Los dispositivos físicos (Android, iPhone, tableta, portátil) no estuvieron disponibles para esta sesión. Queda pendiente:
+
+| Prueba | Dispositivo | Estado |
+|--------|-------------|---------|
+| Instalar PWA desde el navegador del celular | Android / iPhone | Pendiente |
+| Navegación con mala señal (4G simulada / modo avión) | Android / iPhone / portátil | Pendiente |
+| Banner de conexión y acciones deshabilitadas | Android / iPhone / portátil | Pendiente |
+| Reintento de subidas al recuperar internet | Android / iPhone | Pendiente |
+| Rutas principales < 3 s en 4G simulada | Portátil (DevTools) | Pendiente |
+| Consola sin errores | Todos | Pendiente |
+
+Registrar resultados en esta sección al completar cada prueba.
