@@ -32,7 +32,7 @@ Estos pasos los haces en [Vercel](https://vercel.com).
 |---|--------|---------|--------|
 | 2.1 | Crear cuenta de Vercel | Si no tienes una, créala y verifica tu correo. | [ ] |
 | 2.2 | Importar el repositorio | Importa `ManuelSanabria2/Inventarios-Automatizados`. Preset Next.js, directorio raíz por defecto. | [ ] |
-| 2.3 | Configurar variables de entorno | En Project Settings → Environment Variables, agrega para **Producción** y **Vista previa** por separado: <br>• `NEXT_PUBLIC_SUPABASE_URL` <br>• `NEXT_PUBLIC_SUPABASE_ANON_KEY` <br>• `GEMINI_API_KEY` (solo servidor, **sin** prefijo `NEXT_PUBLIC_`) <br>• `GEMINI_MODEL` (solo servidor) <br>• `MAX_UPLOAD_MB` (ej. `15`) | [ ] |
+| 2.3 | Configurar variables de entorno | En Project Settings → Environment Variables, agrega para **Producción** y **Vista previa** por separado: <br>• `NEXT_PUBLIC_SUPABASE_URL` <br>• `NEXT_PUBLIC_SUPABASE_ANON_KEY` <br>• `GEMINI_API_KEY` (solo servidor, **sin** prefijo `NEXT_PUBLIC_`) <br>• `GEMINI_MODEL` (solo servidor) <br>• `MAX_UPLOAD_MB` (ej. `15`) <br>• `SITE_URL` (origen HTTPS de la app) | [ ] |
 | 2.4 | Desplegar | Después de configurar las variables, vuelve a desplegar en Vercel. | [ ] |
 | 2.5 | Agregar dominio personalizado | En Settings → Domains, agrega tu dominio. Vercel gestiona el certificado SSL automáticamente (HTTPS). | [ ] |
 | 2.6 | Verificar plan comercial | Revisa los términos vigentes de Vercel y elige un plan apto para uso comercial (funciones, duración, banda ancha). Anota plan y fecha de renovación. | [ ] |

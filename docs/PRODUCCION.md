@@ -32,6 +32,7 @@ Crear el proyecto en Vercel importando el repositorio Git (`ManuelSanabria2/Inve
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente + servidor | Clave pública (anon key) del proyecto de Supabase | Verificar nombre vigente en docs de Supabase |
 | `GEMINI_API_KEY` | Solo servidor | Clave de Gemini (sin prefijo `NEXT_PUBLIC_`) | Nunca exponer al navegador |
 | `GEMINI_MODEL` | Solo servidor | `gemini-3.5-flash-lite` (o el modelo habilitado vigente) | Verificar disponibilidad y deprecaciones |
+| `SITE_URL` | Solo servidor | Origen HTTPS de la aplicación, sin ruta | Se usa en los enlaces de los correos |
 | `MAX_UPLOAD_MB` | Servidor + cliente | `15` (o el límite acordado con Storage) | 1 a 15 MiB |
 
 - [ ] En **Project Settings → Environment Variables**, agregar cada variable para **Producción** y **Vista previa** con valores independientes.
