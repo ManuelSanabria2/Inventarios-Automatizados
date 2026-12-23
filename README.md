@@ -8,7 +8,8 @@ Sistema de control de inventarios para contratistas. Permite llevar el inventari
 - [Preparar el MVP al terminar las nueve fases](./PUESTA_EN_MARCHA.md)
 - [Evaluar las lecturas con hojas de referencia](./eval/README.md)
 - [PROGRESO.md](./PROGRESO.md): bitácora de decisiones, desviaciones, deuda pendiente y avances por prompt.
-- [docs/PRODUCCION.md](./docs/PRODUCCION.md): checklist de despliegue, variables de entorno, respaldos y monitoreo en producción.
+- [docs/FALTANTES_PARA_PRODUCCION.md](./docs/FALTANTES_PARA_PRODUCCION.md): checklist directo de lo que te falta hacer de tu lado (Supabase, Vercel, Gemini, cuenta del cliente, prueba de humo, respaldos, entrega).
+- [docs/PRODUCCION.md](./docs/PRODUCCION.md): checklist técnico completo de despliegue, variables de entorno, respaldos y monitoreo en producción.
 - [docs/MANUAL.md](./docs/MANUAL.md): manual de usuario en español sencillo.
 - [docs/ENTREGA.md](./docs/ENTREGA.md): documento de entrega al cliente (alcance, límites, tratamiento de datos, soporte).
 
