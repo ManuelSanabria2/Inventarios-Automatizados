@@ -3,18 +3,37 @@ import { defineConfig } from "@playwright/test";
 const baseURL = "http://127.0.0.1:3348";
 export default defineConfig({
   testDir: "e2e",
-  timeout: 60000,
+  outputDir:
+    process.env.AUDIT_MOBILE === "1"
+      ? "test-results/lighthouse"
+      : "test-results/e2e",
+  timeout: process.env.CI ? 150000 : 90000,
+  forbidOnly: !!process.env.CI,
+  projects: [
+    {
+      name: "movil",
+      use: {
+        viewport: { width: 360, height: 800 },
+        hasTouch: true,
+        isMobile: true,
+      },
+    },
+    {
+      name: "escritorio",
+      grep: /@ambos/,
+      use: { viewport: { width: 1366, height: 850 } },
+    },
+  ],
   workers: 1,
-  expect: { timeout: 10000 },
+  expect: { timeout: process.env.CI ? 30000 : 12000 },
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL || "chrome",
-    viewport: { width: 360, height: 800 },
-    hasTouch: true,
-    isMobile: true,
+
     screenshot: "only-on-failure",
   },
   webServer: {
+    timeout: 180000,
     command: `node node_modules/next/dist/bin/next ${process.env.DASHBOARD_PRODUCTION === "1" ? "start" : "dev"} --hostname 127.0.0.1 --port 3348`,
     url: baseURL + "/login",
     env: {

@@ -185,7 +185,6 @@ export function Combobox({
             type="button"
             disabled={disabled}
             aria-expanded={open}
-            aria-invalid={error ? true : undefined}
             aria-haspopup="listbox"
             aria-controls={open ? listboxId : undefined}
             aria-describedby={getDescribedBy(controlId, error, hint)}
@@ -248,6 +247,7 @@ export function Combobox({
                 ref={searchInputRef}
                 type="search"
                 role="combobox"
+                aria-invalid={error ? true : undefined}
                 aria-expanded="true"
                 aria-autocomplete="list"
                 aria-controls={listboxId}

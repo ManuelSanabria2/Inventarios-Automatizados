@@ -1,5 +1,6 @@
+import AxeBuilder from "@axe-core/playwright";
 import { read, utils, write } from "xlsx";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, chromium, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { createTestDatabase } from "../scripts/test-database";
@@ -317,7 +318,11 @@ const server = createServer(async (req, res) => {
     );
   } catch (error) {
     return json(
-      { message: error instanceof Error ? error.message : "ERROR" },
+      {
+        message: error instanceof Error ? error.message : "ERROR",
+        details:
+          error instanceof Error && "detail" in error ? error.detail : null,
+      },
       400
     );
   }
@@ -429,147 +434,169 @@ test("cabeceras de seguridad y visor de PDF con firma corta", async ({
   expect(signingLifetimes).toContain(300);
   expect(violations).toEqual([]);
 });
-test("revisar a 360 px, recuperar el borrador y confirmar una sola vez", async ({
-  page,
-}) => {
-  await page.goto(path);
-  const saved = page.getByText("Guardado", { exact: true });
-  const confirm = page.getByRole("button", { name: "Confirmar consumo" });
-  await expect(saved).toBeVisible();
-  await expect(page.getByLabel("Página del PDF")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Página 1" })).toHaveCSS(
-    "opacity",
-    "1"
-  );
-  await expect(page.getByText("0 errores")).toBeVisible();
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
-    .toBe(360);
-  await page.screenshot({ path: "test-results/revision-movil.png" });
-  await page.getByRole("button", { name: "Ocultar" }).click();
-  await page.getByLabel("Material", { exact: true }).click();
-  await page
-    .getByRole("searchbox", { name: "Buscar código o nombre" })
-    .fill("T01");
-  await page.getByRole("option", { name: /Te de gas/ }).click();
-  await expect(page.getByText("1 error", { exact: true })).toBeVisible();
-  await expect(confirm).toBeDisabled();
-  await expect(page.getByText(/La hoja suma 3 und/)).toBeVisible();
-  await page.getByLabel("Cantidad", { exact: true }).fill("2");
-  await expect(page.getByText("0 errores")).toBeVisible();
-  await page.getByRole("button", { name: /Agregar Manguera/ }).click();
-  await expect(page.getByLabel("Cantidad", { exact: true }).last()).toHaveValue(
-    "1"
-  );
-  await expect(page.getByText("0 advertencias")).toBeVisible();
-  await page.getByRole("button", { name: "Marcar revisada" }).first().click();
-  await expect(saved).toBeVisible();
-  await page.reload();
-  await expect(page.getByText("Revisada", { exact: true })).toBeVisible();
-  await expect(
-    page.getByLabel("Material", { exact: true }).first()
-  ).toContainText("Te de gas");
-  await expect(
-    page.getByLabel("Cantidad", { exact: true }).first()
-  ).toHaveValue("2");
-  await page
-    .getByRole("button", { name: "Eliminar", exact: true })
-    .last()
-    .click();
-  await expect(page.getByText("1 advertencia", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Restaurar línea" }).click();
-  await expect(saved).toBeVisible();
-  rejectSave = true;
-  await page.getByLabel("Cantidad", { exact: true }).last().fill("");
-  await expect(confirm).toBeDisabled();
-  await page.getByRole("button", { name: "Reintentar", exact: true }).click();
-  await expect(saved).toBeVisible();
-  await page.getByLabel("Cantidad", { exact: true }).last().fill("5");
-  await expect(page.getByText("1 error", { exact: true })).toBeVisible();
-  await expect(saved).toBeVisible();
-  await expect(confirm).toBeDisabled();
-  await page.getByRole("checkbox", { name: /Entiendo/ }).check();
-  await expect(confirm).toBeDisabled();
-  await page.getByRole("checkbox", { name: /Autorizo dejar saldo/ }).check();
-  await expect(confirm).toBeEnabled();
-  await page.setViewportSize({ width: 1200, height: 850 });
-  await page.screenshot({ path: "test-results/revision-escritorio.png" });
-  await page.setViewportSize({ width: 360, height: 800 });
-  const second = await page.context().newPage();
-  await second.goto(path);
-  await second.getByRole("checkbox", { name: /Entiendo/ }).check();
-  await second.getByRole("checkbox", { name: /Autorizo dejar saldo/ }).check();
-  await second.getByRole("button", { name: "Confirmar consumo" }).click();
-  await confirm.click();
-  await page.getByRole("button", { name: "Sí, confirmar" }).click();
-  await page.waitForURL("**/sheets/" + id);
-  await expect(page.getByText("Consumo confirmado")).toBeVisible();
-  await second.getByRole("button", { name: "Sí, confirmar" }).click();
-  await expect(
-    second.getByText("Esta hoja ya estaba confirmada")
-  ).toBeVisible();
-  await second.close();
-  await expect(page.getByText("-1 m", { exact: true })).toBeVisible();
-  await expect(page.getByText("0 und", { exact: true })).toBeVisible();
-  await expect(page.getByText(/La hoja suma 5 m/)).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Siguiente hoja por revisar" })
-  ).toHaveAttribute("href", "/sheets/" + nextId + "/review");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    360
-  );
-  await page.screenshot({ path: "test-results/consumo-movil.png" });
-  await page.getByRole("link", { name: "Ver movimientos" }).click();
-  await expect(page.locator("#movimientos")).toBeInViewport();
-  expect(
-    (await db.query("select alias,source,material_id from material_aliases"))
-      .rows
-  ).toEqual([{ alias: "t de gas", source: "learned", material_id: tee }]);
-  expect(
-    (await db.query("select status from sheets where id=$1", [id])).rows
-  ).toEqual([{ status: "confirmed" }]);
-  expect(
-    (
-      await db.query(
-        "select count(*)::int n from inventory_movements where movement_type='consumption'"
-      )
-    ).rows
-  ).toEqual([{ n: 2 }]);
-  await page.goto(path);
-  await expect(page.getByText(/Solo lectura/)).toBeVisible();
-  await expect(confirm).toHaveCount(0);
-  await page.goto("/sheets/" + id);
-  await page.getByRole("button", { name: "Anular hoja" }).click();
-  const revoke = page.getByRole("button", { name: "Sí, anular" });
-  await expect(revoke).toBeDisabled();
-  await page.getByLabel("Motivo de anulación").fill("Hoja repetida");
-  await expect(revoke).toBeDisabled();
-  await page.getByLabel("Escribe ANULAR para confirmar").fill("ANULAR");
-  await revoke.click();
-  await expect(
-    page.getByText(/Motivo de anulación · Hoja repetida/)
-  ).toBeVisible();
-  await expect(page.getByText(/La hoja suma 5 m/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Anular hoja" })).toHaveCount(
-    0
-  );
-  await expect(page.getByText(/Anulación ·/)).toHaveCount(2);
-  expect(
-    (
-      await db.query(
-        "select code,balance from sheet_consumption_summary where sheet_id=$1 order by code",
-        [id]
-      )
-    ).rows
-  ).toEqual([
-    { code: "M01", balance: "4.000" },
-    { code: "T01", balance: "2.000" },
-  ]);
-  await page.screenshot({ path: "test-results/anulacion-movil.png" });
-  await page.goto(path);
-  await expect(page.getByText(/Solo lectura/)).toBeVisible();
-  await expect(confirm).toHaveCount(0);
-});
+test(
+  "dependencia, borrador, reconocimiento, confirmación única y anulación",
+  { tag: "@ambos" },
+  async ({ page, isMobile }, info) => {
+    const width = page.viewportSize()!.width;
+    await page.goto(path);
+    const saved = page.getByText("Guardado", { exact: true });
+    const confirm = page.getByRole("button", { name: "Confirmar consumo" });
+    await expect(saved).toBeVisible();
+    await expect(page.getByLabel("Página del PDF")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Página 1" })).toHaveCSS(
+      "opacity",
+      "1"
+    );
+    await expect(page.getByText("0 errores")).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(width);
+    await page.screenshot({ path: info.outputPath("revision.png") });
+    if (isMobile) await page.getByRole("button", { name: "Ocultar" }).click();
+    await expect(saved).toHaveAttribute("aria-live", "polite");
+    await page.getByLabel("Material", { exact: true }).click();
+    await page
+      .getByRole("combobox", { name: "Buscar código o nombre" })
+      .fill("T01");
+    const option = page.getByRole("option", { name: /Te de gas/ });
+    await expect(option).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Material", { exact: true })).toBeFocused();
+    await expect(page.getByText("1 error", { exact: true })).toBeVisible();
+    await expect(confirm).toBeDisabled();
+    await expect(page.getByText(/La hoja suma 3 und/)).toBeVisible();
+    await page.getByLabel("Cantidad", { exact: true }).fill("2");
+    await expect(page.getByText("0 errores")).toBeVisible();
+    await page.getByRole("button", { name: /Agregar Manguera/ }).click();
+    await expect(
+      page.getByLabel("Cantidad", { exact: true }).last()
+    ).toHaveValue("1");
+    await expect(page.getByText("0 advertencias")).toBeVisible();
+    await page.getByRole("button", { name: "Marcar revisada" }).first().click();
+    await expect(saved).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Revisada", { exact: true })).toBeVisible();
+    await expect(
+      page.getByLabel("Material", { exact: true }).first()
+    ).toContainText("Te de gas");
+    await expect(
+      page.getByLabel("Cantidad", { exact: true }).first()
+    ).toHaveValue("2");
+    await page
+      .getByRole("button", { name: "Eliminar", exact: true })
+      .last()
+      .click();
+    await expect(
+      page.getByText("1 advertencia", { exact: true })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Restaurar línea" }).click();
+    await expect(saved).toBeVisible();
+    rejectSave = true;
+    await page.getByLabel("Cantidad", { exact: true }).last().fill("");
+    await expect(confirm).toBeDisabled();
+    await page.getByRole("button", { name: "Reintentar", exact: true }).click();
+    await expect(saved).toBeVisible();
+    await page.getByLabel("Cantidad", { exact: true }).last().fill("5");
+    await expect(page.getByText("1 error", { exact: true })).toBeVisible();
+    await expect(saved).toBeVisible();
+    await expect(confirm).toBeDisabled();
+    await page.getByRole("checkbox", { name: /Entiendo/ }).check();
+    await expect(confirm).toBeDisabled();
+    await page.getByRole("checkbox", { name: /Autorizo dejar saldo/ }).check();
+    await expect(confirm).toBeEnabled();
+    await checkAccess(page);
+    const second = await page.context().newPage();
+    await second.goto(path);
+    await second.getByRole("checkbox", { name: /Entiendo/ }).check();
+    await second
+      .getByRole("checkbox", { name: /Autorizo dejar saldo/ })
+      .check();
+    await second.getByRole("button", { name: "Confirmar consumo" }).click();
+    await confirm.click();
+    await page.getByRole("button", { name: "Sí, confirmar" }).click();
+    await page.waitForURL("**/sheets/" + id);
+    await expect(page.getByText("Consumo confirmado")).toBeVisible();
+    await second.getByRole("button", { name: "Sí, confirmar" }).click();
+    await expect(
+      second.getByText("Esta hoja ya estaba confirmada")
+    ).toBeVisible();
+    await second.close();
+    await expect(page.getByText("-1 m", { exact: true })).toBeVisible();
+    await expect(page.getByText("0 und", { exact: true })).toBeVisible();
+    await expect(page.getByText(/La hoja suma 5 m/)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Siguiente hoja por revisar" })
+    ).toHaveAttribute("href", "/sheets/" + nextId + "/review");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBe(width);
+    await page.screenshot({ path: info.outputPath("consumo.png") });
+    await page.getByRole("link", { name: "Ver movimientos" }).click();
+    await expect(page.locator("#movimientos")).toBeInViewport();
+    expect(
+      (await db.query("select alias,source,material_id from material_aliases"))
+        .rows
+    ).toEqual([{ alias: "t de gas", source: "learned", material_id: tee }]);
+    expect(
+      (await db.query("select status from sheets where id=$1", [id])).rows
+    ).toEqual([{ status: "confirmed" }]);
+    expect(
+      (
+        await db.query(
+          "select count(*)::int n from inventory_movements where movement_type='consumption'"
+        )
+      ).rows
+    ).toEqual([{ n: 2 }]);
+    await page.goto(path);
+    await expect(page.getByText(/Solo lectura/)).toBeVisible();
+    await expect(confirm).toHaveCount(0);
+    await page.goto("/sheets/" + id);
+    const voidButton = page.getByRole("button", { name: "Anular hoja" });
+    await voidButton.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    const close = dialog.getByRole("button", { name: "Cerrar", exact: true });
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(dialog.locator(":focus")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: "Anular hoja" })
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    const revoke = page.getByRole("button", { name: "Sí, anular" });
+    await expect(revoke).toBeDisabled();
+    await page.getByLabel("Motivo de anulación").fill("Hoja repetida");
+    await expect(revoke).toBeDisabled();
+    await page.getByLabel("Escribe ANULAR para confirmar").fill("ANULAR");
+    await revoke.click();
+    await expect(
+      page.getByText(/Motivo de anulación · Hoja repetida/)
+    ).toBeVisible();
+    await expect(page.getByText(/La hoja suma 5 m/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Anular hoja" })).toHaveCount(
+      0
+    );
+    await expect(page.getByText(/Anulación ·/)).toHaveCount(2);
+    expect(
+      (
+        await db.query(
+          "select code,balance from sheet_consumption_summary where sheet_id=$1 order by code",
+          [id]
+        )
+      ).rows
+    ).toEqual([
+      { code: "M01", balance: "4.000" },
+      { code: "T01", balance: "2.000" },
+    ]);
+    await page.screenshot({ path: info.outputPath("anulacion.png") });
+    await page.goto(path);
+    await expect(page.getByText(/Solo lectura/)).toBeVisible();
+    await expect(confirm).toHaveCount(0);
+  }
+);
 
 test("foto, zoom, edición manual con teclado y descarte sin consumo", async ({
   page,
@@ -662,6 +689,130 @@ test("foto, zoom, edición manual con teclado y descarte sin consumo", async ({
   ).toHaveLength(0);
 });
 
+function workbook(name: string, rows: (string | number)[][]) {
+  const book = utils.book_new();
+  utils.book_append_sheet(book, utils.aoa_to_sheet(rows), "Datos");
+  return {
+    name,
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(write(book, { bookType: "xlsx", type: "array" })),
+  };
+}
+async function visit(page: Page, route: string) {
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().endsWith("/api/sheets/activity") && r.ok(),
+      { timeout: 45000 }
+    ),
+    page.goto(route, { waitUntil: "load" }),
+  ]);
+}
+
+async function checkAccess(page: Page) {
+  const small = await page
+    .locator("button:visible, a[href]:visible, [role=option]:visible")
+    .evaluateAll((nodes) =>
+      nodes
+        .filter((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.width < 43.99 || rect.height < 43.99;
+        })
+        .map((el) => el.getAttribute("aria-label") || el.textContent)
+    );
+  expect(small).toEqual([]);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    violations
+      .filter((v) => v.impact === "critical" || v.impact === "serious")
+      .map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])
+  ).toEqual([]);
+}
+
+test(
+  "ingreso parcial, filtro de errores y asignación sin saldo suficiente",
+  { tag: "@ambos" },
+  async ({ page }) => {
+    await visit(page, "/inventory/import");
+    await page.locator('input[name="reference"]').fill("Remisión mixta");
+    await page.locator("input[type=file]:enabled").setInputFiles(
+      workbook("mixto.xlsx", [
+        ["Código", "Cantidad"],
+        ["M01", "2,5"],
+        ["SIN-ALTA", 5],
+        ["T01", 0],
+      ])
+    );
+    await expect(
+      page.getByText("Se omitirán 2 filas con errores.")
+    ).toBeVisible();
+    await expect(page.getByText(/SIN-ALTA no existe/)).toBeVisible();
+    await expect(page.getByText(/cantidad debe ser mayor/)).toBeVisible();
+    const filter = page.getByLabel("Solo errores");
+    await filter.check();
+    await expect(
+      page.getByText("Manguera 1/2", { exact: true })
+    ).not.toBeVisible();
+    await filter.uncheck();
+    await expect(
+      page.getByText("Manguera 1/2", { exact: true }).filter({ visible: true })
+    ).toBeVisible();
+    await checkAccess(page);
+    await page.getByRole("button", { name: "Importar", exact: true }).click();
+    await expect(page.getByText("Ingreso registrado")).toBeVisible();
+    expect(
+      (
+        await db.query(
+          "select material_id,quantity from inventory_movements where movement_type='stock_in' and reference like 'Remisión mixta%'"
+        )
+      ).rows
+    ).toEqual([{ material_id: hose, quantity: "2.500" }]);
+    await visit(page, "/inventory/assign");
+    const technician = page.getByLabel(/^Técnico/);
+    await technician.focus();
+    await page.keyboard.press("ArrowDown");
+    const search = page.getByRole("combobox").filter({ visible: true });
+    await expect(search).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(technician).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(technician).toContainText("Ana Gómez");
+    await page.getByLabel("Buscar material").fill("M01");
+    await page.getByRole("button", { name: "Agregar", exact: true }).click();
+    const amount = page.getByLabel("Cantidad de M01");
+    await amount.fill("3");
+    const next = page.getByRole("button", { name: "Revisar asignación" });
+    await expect(next).toBeDisabled();
+    await expect(page.getByText(/Solo hay 2,5 m/)).toBeVisible();
+    await amount.fill("2");
+    await next.click();
+    const confirm = page.getByRole("button", { name: "Confirmar asignación" });
+    await expect(confirm).toBeVisible();
+    // Otro operador utiliza parte del saldo entre la revisión y el envío.
+    await db.query(
+      "select public.adjust_stock((select id from warehouses where kind='main'),$1,-2,'Corrección simultánea')",
+      [hose]
+    );
+    await confirm.click();
+    await expect(
+      page.getByText(/Saldo insuficiente para M01.*0,5 m/)
+    ).toBeVisible();
+    await expect(next).toBeDisabled();
+    await checkAccess(page);
+    expect(
+      (
+        await db.query(
+          "select 1 from inventory_movements where movement_type like 'transfer_%' and material_id=$1",
+          [hose]
+        )
+      ).rows
+    ).toEqual([]);
+  }
+);
 test("recorrido completo con extracción fija y saldo verificado", async ({
   page,
 }) => {
@@ -674,26 +825,7 @@ test("recorrido completo con extracción fija y saldo verificado", async ({
   await page.locator('input[name="password"]').fill("Prueba-local-73");
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.getByText("Hola, Ana")).toBeVisible();
-  function workbook(name: string, rows: (string | number)[][]) {
-    const book = utils.book_new();
-    utils.book_append_sheet(book, utils.aoa_to_sheet(rows), "Datos");
-    return {
-      name,
-      mimeType:
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      buffer: Buffer.from(write(book, { bookType: "xlsx", type: "array" })),
-    };
-  }
-  async function visit(route: string) {
-    await Promise.all([
-      page.waitForResponse(
-        (r) => r.url().endsWith("/api/sheets/activity") && r.ok(),
-        { timeout: 45000 }
-      ),
-      page.goto(route, { waitUntil: "load" }),
-    ]);
-  }
-  await visit("/materials/import");
+  await visit(page, "/materials/import");
   await page.locator("input[type=file]:enabled").setInputFiles(
     workbook("catalogo.xlsx", [
       ["Código", "Nombre", "Unidad"],
@@ -704,7 +836,7 @@ test("recorrido completo con extracción fija y saldo verificado", async ({
     .getByRole("button", { name: "Importar", exact: true })
     .click({ timeout: 12000 });
   await expect(page.getByText("Importación finalizada")).toBeVisible();
-  await visit("/inventory/import");
+  await visit(page, "/inventory/import");
   await expect(page.locator("input[type=file]")).toBeEnabled();
   await page.locator('input[name="reference"]').fill("Remisión 73");
   await page.locator("input[type=file]:enabled").setInputFiles(
@@ -721,7 +853,7 @@ test("recorrido completo con extracción fija y saldo verificado", async ({
     await page.getByLabel(/^Técnico/).click({ timeout: 9500 });
     await page.getByRole("option", { name: /Ana Gómez/ }).click();
   }
-  await visit("/inventory/assign");
+  await visit(page, "/inventory/assign");
   await pickTech();
   await page.getByLabel("Buscar material").fill("G73");
   await page
@@ -731,7 +863,7 @@ test("recorrido completo con extracción fija y saldo verificado", async ({
   await page.getByRole("button", { name: "Revisar asignación" }).click();
   await page.getByRole("button", { name: "Confirmar asignación" }).click();
   await expect(page.getByText("Asignación registrada")).toBeVisible();
-  await visit("/sheets/new");
+  await visit(page, "/sheets/new");
   await pickTech();
   await page
     .locator("input[multiple]")
@@ -1022,3 +1154,54 @@ test("cinco reportes con paginación y exportación completa a 360 px", async ({
     await expect(page.getByRole("table")).toBeVisible();
   });
 });
+
+if (process.env.AUDIT_MOBILE === "1") {
+  test("Lighthouse móvil en pantallas reales de la aplicación", async ({
+    baseURL,
+  }, info) => {
+    test.setTimeout(240000);
+    const { default: lighthouse } = await import("lighthouse");
+    const { writeFileSync } = await import("node:fs");
+    const port = 9333;
+    const context = await chromium.launchPersistentContext("", {
+      channel: process.env.PLAYWRIGHT_CHANNEL || "chrome",
+      args: [
+        "--remote-debugging-port=" + port,
+        "--remote-debugging-address=127.0.0.1",
+      ],
+    });
+    try {
+      const page = context.pages()[0]!;
+      for (const [name, route] of [
+        ["login", "/login"],
+        ["panel", "/dashboard"],
+        ["ingreso", "/inventory/import"],
+        ["asignacion", "/inventory/assign"],
+        ["revision", path],
+      ] as const) {
+        if (name !== "login") await setSession(page, baseURL!);
+        const result = await lighthouse(baseURL! + route, {
+          port,
+          onlyCategories: ["accessibility"],
+          output: "html",
+          disableStorageReset: true,
+          formFactor: "mobile",
+          logLevel: "error",
+        });
+        if (!result) throw Error("No se obtuvo un informe");
+        writeFileSync(info.outputPath(name + ".html"), String(result.report));
+        const { lhr } = result;
+        expect(new URL(lhr.finalDisplayedUrl).pathname).toBe(route);
+        const score = (lhr.categories.accessibility!.score ?? 0) * 100;
+        const failures = Object.values(lhr.audits)
+          .filter((a) => a.score === 0 || a.errorMessage)
+          .map((a) => a.id);
+        console.log(name, score, failures);
+        expect.soft(score).toBeGreaterThanOrEqual(90);
+        expect.soft(failures).toEqual([]);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
