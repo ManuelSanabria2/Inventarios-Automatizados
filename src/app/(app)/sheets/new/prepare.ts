@@ -1,6 +1,7 @@
 import { pdfClient } from "@/lib/pdf";
 import {
   validateFile,
+  UploadError,
   checkSignature,
   scaleDimensions,
   fileHash,
@@ -13,7 +14,7 @@ function jpeg(canvas: HTMLCanvasElement) {
       (data) =>
         data
           ? resolve(data)
-          : reject(new Error("No se pudo comprimir la foto.")),
+          : reject(new UploadError("No se pudo comprimir la foto.")),
       "image/jpeg",
       0.8
     )
@@ -29,7 +30,7 @@ function canvasFor(width: number, height: number, limit: number) {
 function draw(source: ImageBitmap | HTMLCanvasElement, max: number) {
   const canvas = canvasFor(source.width, source.height, max);
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("No se pudo preparar la imagen.");
+  if (!context) throw new UploadError("No se pudo preparar la imagen.");
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
@@ -43,7 +44,7 @@ async function bitmapFor(file: File, type: FileType) {
       const { heicTo } = await import("heic-to");
       return heicTo({ blob: file, type: "bitmap" });
     }
-    throw new Error("No se pudo leer la imagen. Prueba con otra foto.");
+    throw new UploadError("No se pudo leer la imagen. Prueba con otra foto.");
   }
 }
 
@@ -70,9 +71,13 @@ export async function prepare(file: File, maxMb: number) {
   if (
     !checkSignature(new Uint8Array(await file.slice(0, 64).arrayBuffer()), type)
   )
-    throw new Error("El contenido no corresponde al tipo de archivo indicado.");
+    throw new UploadError(
+      "El contenido no corresponde al tipo de archivo indicado."
+    );
   if (!globalThis.crypto?.subtle)
-    throw new Error("Abre la aplicación con HTTPS para subir archivos.");
+    throw new UploadError(
+      "Para subir archivos, abre la aplicación desde su dirección segura."
+    );
   let body: Blob;
   let thumbnail: Blob | null;
   if (type === "application/pdf") {
@@ -90,7 +95,9 @@ export async function prepare(file: File, maxMb: number) {
     }
   }
   if (body.size > maxMb * 1024 * 1024)
-    throw new Error("La foto comprimida supera el máximo de " + maxMb + " MB.");
+    throw new UploadError(
+      "La foto comprimida supera el máximo de " + maxMb + " MB."
+    );
   return {
     body,
     thumbnail,

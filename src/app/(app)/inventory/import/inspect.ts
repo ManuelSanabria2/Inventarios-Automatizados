@@ -1,4 +1,8 @@
-import { groupProblems, readImport } from "@/components/domain/import-file";
+import {
+  ImportProblemError,
+  groupProblems,
+  readImport,
+} from "@/components/domain/import-file";
 import { validateRows } from "@/lib/domain/excel";
 import { BATCH_SIZE, importBatches } from "@/lib/domain/excel/catalog-import";
 import type { StockEntry } from "@/lib/domain/excel/stock-import";
@@ -25,7 +29,7 @@ export async function inspectStock(file: File) {
   >();
   for (let i = 0; i < codes.length; i += BATCH_SIZE) {
     const result = await stockMaterials(codes.slice(i, i + BATCH_SIZE));
-    if (!result.ok) throw new Error(result.error.message);
+    if (!result.ok) throw new ImportProblemError(result.error.message);
     for (const material of result.data) materials.set(material.code, material);
   }
   const existingCodes = new Map(
@@ -38,7 +42,9 @@ export async function inspectStock(file: File) {
   const totals = validRows.map(({ code, quantity, rowNumber, note }) => {
     const material = materials.get(code);
     if (!material)
-      throw new Error("El catálogo cambió. Vuelve a seleccionar el archivo.");
+      throw new ImportProblemError(
+        "El catálogo cambió. Vuelve a seleccionar el archivo."
+      );
     entries.push({
       rowNumber,
       code,

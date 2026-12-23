@@ -1,3 +1,4 @@
+import { readingFailure } from "@/lib/ai/reading-messages";
 import { signedUrlSeconds, bucket } from "@/lib/domain/sheet-files";
 import { RetryReading } from "../retry";
 import { Reupload } from "../reupload";
@@ -265,8 +266,9 @@ async function SheetDetails({ params, searchParams }: Props) {
             <p role="status">
               {stuck
                 ? "La lectura está atascada. Puedes reintentarla."
-                : sheet.extraction_error ||
-                  "La hoja está guardada. Inicia la lectura para continuar."}
+                : sheet.status === "failed"
+                  ? readingFailure(sheet.extraction_error)
+                  : "La hoja está guardada. Inicia la lectura para continuar."}
             </p>
             <RetryReading id={id} uploaded={sheet.status === "uploaded"} />
             <Reupload id={id} version={sheet.review_version} />

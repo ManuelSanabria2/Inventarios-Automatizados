@@ -124,7 +124,7 @@ export function UploadForm({
           patch(id, {
             message: "",
             error:
-              e instanceof Error && e.name === "Error"
+              e instanceof UploadError
                 ? e.message
                 : "No se pudo leer el archivo. Elige otro.",
           });
@@ -346,7 +346,11 @@ export function UploadForm({
             )}
             <div className="min-w-0 flex-1 text-sm">
               <p className="font-semibold wrap-anywhere">{row.filename}</p>
-              <p role="status" className="text-foreground-muted">
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-foreground-muted"
+              >
                 {row.message}
               </p>
               {row.prepared && (

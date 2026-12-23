@@ -54,9 +54,9 @@ export function validateFile(
   file: Pick<File, "type" | "name" | "size">,
   maxMb: number
 ): FileType {
-  if (!file.size) throw new Error("El archivo está vacío.");
+  if (!file.size) throw new UploadError("El archivo está vacío.");
   if (file.size > maxMb * 1024 * 1024)
-    throw new Error("El archivo supera el máximo de " + maxMb + " MB.");
+    throw new UploadError("El archivo supera el máximo de " + maxMb + " MB.");
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   const type = file.type.toLowerCase();
   const result = z
@@ -67,7 +67,9 @@ export function validateFile(
         : type
     );
   if (!result.success)
-    throw new Error("Formato no permitido. Usa JPEG, PNG, WebP, HEIC o PDF.");
+    throw new UploadError(
+      "Formato no permitido. Usa JPEG, PNG, WebP, HEIC o PDF."
+    );
   return result.data;
 }
 

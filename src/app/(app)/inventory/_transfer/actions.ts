@@ -57,7 +57,7 @@ const messages: Record<string, string> = {
     "Un material ya no está disponible. Actualiza la lista antes de continuar.",
   INVALID_QUANTITY: "Revisa las cantidades.",
   IDEMPOTENCY_CONFLICT:
-    "La clave ya se usó con otros datos. Revisa la bodega antes de hacer otra operación.",
+    "Ya se registró esta operación con otros datos. Revisa la bodega antes de continuar.",
 };
 async function transfer(
   mode: Mode,
@@ -106,7 +106,7 @@ async function transfer(
   if (error || !result.success || result.data.reference !== reference)
     return fail(
       "UNCONFIRMED",
-      "No se pudo verificar el resultado. Reintenta con la misma clave."
+      "No se pudo verificar el resultado. Vuelve a intentarlo sin cambiar los datos."
     );
   for (const path of [
     "/inventory",

@@ -93,8 +93,7 @@ export function Reupload({
       router.refresh();
     } catch (error) {
       setMessage(
-        error instanceof UploadError ||
-          (file && error instanceof Error && error.name === "Error")
+        error instanceof UploadError
           ? error.message
           : "No se completó la subida. Comprueba la conexión y reintenta."
       );

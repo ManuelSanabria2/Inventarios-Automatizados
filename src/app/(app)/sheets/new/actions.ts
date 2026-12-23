@@ -73,10 +73,7 @@ async function persist(
     .from(bucket)
     .info(path);
   if (infoError || !object)
-    return fail(
-      "No se encontró el archivo en Storage. Reintenta la subida.",
-      true
-    );
+    return fail("No encontramos el archivo. Vuelve a subirlo.", true);
   const size = Number(object.size ?? object.metadata?.size);
   const mime = object.contentType ?? object.metadata?.mimetype;
   if (size !== file.size || mime !== file.mime)
@@ -136,7 +133,7 @@ async function persist(
       return fail("La instalación ya no está abierta.");
     if (error.message === "SHEET_ID_CONFLICT")
       return fail(
-        "Ya hay una hoja con esta clave y otros datos. Consulta tus hojas."
+        "Ya se guardó una versión distinta de esta hoja. Revisa tus hojas antes de volver a subirla."
       );
     return fail(
       "No se pudo registrar la hoja. Reintenta sin seleccionar el archivo de nuevo.",

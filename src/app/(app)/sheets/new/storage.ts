@@ -52,7 +52,9 @@ export async function uploadObject(
         return resolve();
       if (request.status === 413)
         return reject(
-          new UploadError("El archivo supera el límite de Storage.")
+          new UploadError(
+            "El archivo supera el tamaño permitido. Elige uno más pequeño."
+          )
         );
       const retryable =
         request.status === 408 ||

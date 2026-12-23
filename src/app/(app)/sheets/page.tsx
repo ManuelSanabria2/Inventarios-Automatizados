@@ -1,3 +1,4 @@
+import { readingFailure } from "@/lib/ai/reading-messages";
 import Image from "next/image";
 import Link from "next/link";
 import { readPage } from "@/lib/read-pages";
@@ -236,7 +237,7 @@ export default async function Sheets({
                       )}
                       {row.status === "failed" && (
                         <p className="text-sm text-error">
-                          {row.extraction_error || "No se pudo leer esta hoja."}
+                          {readingFailure(row.extraction_error)}
                         </p>
                       )}
                       <RetryReading

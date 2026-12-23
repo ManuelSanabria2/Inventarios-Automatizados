@@ -8,17 +8,10 @@ import {
 } from "./extraction-schema";
 import { extractionPrompt } from "./extraction-prompt";
 
-const messages = {
-  AI_TIMEOUT: "Se agotó el tiempo de lectura. Vuelve a intentarlo.",
-  AI_INVALID_RESPONSE:
-    "No se pudo interpretar la lectura. Reintenta o sube una imagen más clara.",
-  AI_QUOTA: "Se agotó la cuota de lectura. Intenta más tarde.",
-  AI_UNAVAILABLE:
-    "El servicio de lectura no está disponible. Intenta más tarde.",
-};
+import { readingMessages as messages } from "./reading-messages";
 
 export class ExtractionError extends Error {
-  constructor(readonly code: keyof typeof messages) {
+  constructor(readonly code: Extract<keyof typeof messages, `AI_${string}`>) {
     super(messages[code]);
   }
 }

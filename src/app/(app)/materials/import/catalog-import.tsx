@@ -1,12 +1,14 @@
 "use client";
 
-import { useFilePickerReady } from "@/components/domain/import-file";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { validateRows, type CatalogRow } from "@/lib/domain/excel";
 import {
   downloadTemplate,
+  useFilePickerReady,
+  ImportProblemError,
+  importMessage,
   readImport,
   groupProblems,
 } from "@/components/domain/import-file";
@@ -44,7 +46,7 @@ async function inspect(file: File): Promise<FilePreview> {
   let updated = 0;
   for (const batch of batches) {
     const response = await checkCatalogCodes(batch.map((row) => row.code));
-    if (!response.ok) throw new Error(response.error.message);
+    if (!response.ok) throw new ImportProblemError(response.error.message);
     const current = new Set(response.data);
     for (const row of batch)
       if (current.has(row.code)) {
@@ -84,11 +86,7 @@ export function CatalogImport() {
     try {
       setFile(await inspect(input));
     } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : "No se pudo leer el archivo. Vuelve a intentarlo."
-      );
+      setError(importMessage(e));
     } finally {
       setReading(false);
     }

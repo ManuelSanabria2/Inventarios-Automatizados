@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import {
   buildTemplate,
+  WorkbookError,
   mapColumns,
   readWorkbook,
   type ImportKind,
@@ -21,19 +22,30 @@ export function downloadTemplate(kind: ImportKind) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export class ImportProblemError extends Error {}
+export function importMessage(
+  error: unknown,
+  fallback = "No se pudo leer el archivo. Comprueba el formato y vuelve a intentarlo."
+) {
+  return error instanceof WorkbookError || error instanceof ImportProblemError
+    ? error.message
+    : fallback;
+}
+
 export async function readImport(file: File, kind: ImportKind) {
   if (!/\.(xlsx|xls|csv)$/i.test(file.name))
-    throw new Error("Selecciona un archivo .xlsx, .xls o .csv.");
+    throw new ImportProblemError("Selecciona un archivo .xlsx, .xls o .csv.");
   const bytes = await file.arrayBuffer();
   const { headers, rows } = readWorkbook(bytes);
   const { mapping, missing } = mapColumns(headers, kind);
   if (missing.length)
-    throw new Error(
+    throw new ImportProblemError(
       "Faltan columnas obligatorias. Agrega " +
         missing.map((field) => labels[field]).join(", ") +
         "."
     );
-  if (!rows.length) throw new Error("El archivo no tiene filas con datos.");
+  if (!rows.length)
+    throw new ImportProblemError("El archivo no tiene filas con datos.");
   return { bytes, rows, mapping };
 }
 export function groupProblems(issues: RowError[]) {

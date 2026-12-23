@@ -1,10 +1,15 @@
 "use client";
-import { useFilePickerReady } from "@/components/domain/import-file";
+
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button, Card, Input } from "@/components/ui";
 import { Problems, Summary } from "@/components/domain/import-summary";
-import { downloadTemplate } from "@/components/domain/import-file";
+import {
+  downloadTemplate,
+  useFilePickerReady,
+  ImportProblemError,
+  importMessage,
+} from "@/components/domain/import-file";
 import {
   describeBatches,
   receiptSchema,
@@ -43,7 +48,7 @@ export function StockImport() {
     try {
       setFile(await inspectStock(input));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo leer el archivo.");
+      setError(importMessage(e));
     } finally {
       setReading(false);
     }
@@ -68,7 +73,7 @@ export function StockImport() {
       for (let i = completed; i < count; i++) {
         ref.batch = i + 1;
         const response = await importStockIn(file.batches[i], ref);
-        if (!response.ok) throw new Error(response.error.message);
+        if (!response.ok) throw new ImportProblemError(response.error.message);
         setProgress(response.data);
         if (response.data.outcome !== "applied") break;
       }
@@ -77,9 +82,7 @@ export function StockImport() {
       if (state?.ok) {
         setProgress(state.data ?? undefined);
         setError(
-          e instanceof Error
-            ? e.message
-            : "No se pudo guardar el lote. Puedes reintentar."
+          importMessage(e, "No se pudo guardar el lote. Vuelve a intentarlo.")
         );
       } else {
         setUncertain(true);
@@ -173,7 +176,7 @@ export function StockImport() {
           value={text}
           disabled={saving || locked}
           onChange={(e) => setText(e.target.value)}
-          hint="Se guarda con cada movimiento junto con la clave de importación."
+          hint="Usa el número de remisión o la fecha de entrega para identificar este ingreso."
         />
         <label className="flex flex-wrap items-center gap-3">
           <input

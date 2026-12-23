@@ -6,19 +6,11 @@ import type { Database } from "@/lib/types/database";
 import { resolveSheetLines } from "./resolve-sheet-lines";
 import { extractSheet, ExtractionError } from "./gemini-client";
 
+import { readingMessages as messages } from "./reading-messages";
+
 type Db = Awaited<ReturnType<typeof createClient>>;
 type Attempt =
   Database["public"]["Functions"]["start_sheet_extraction"]["Returns"][number];
-
-const messages = {
-  DOWNLOAD_FAILED:
-    "No se pudo descargar o verificar el archivo original. Reintenta la lectura.",
-  AI_UNAVAILABLE:
-    "El servicio de lectura no está disponible. Intenta más tarde.",
-  MATCH_FAILED:
-    "No se pudo consultar el catálogo. Vuelve a intentar la lectura.",
-  SAVE_FAILED: "No se pudo guardar la lectura. Vuelve a intentarlo.",
-};
 
 export async function processSheet(
   db: Db,
