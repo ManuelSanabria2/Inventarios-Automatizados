@@ -36,6 +36,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@electric-sql/pglite": "^0.3.16",
+    "@next/bundle-analyzer": "^16.5.3",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
