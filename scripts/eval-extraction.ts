@@ -57,6 +57,7 @@ async function main() {
   )
     throw Error("Elige un solo modo entre --demo, --live-examples y --real.");
   if (existsSync(".env.local")) loadEnvFile(".env.local");
+  await mkdir(samples, { recursive: true });
   const files = await list(samples);
   if (values.real && !files.length)
     throw Error(

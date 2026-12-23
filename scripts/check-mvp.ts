@@ -72,9 +72,9 @@ check(
   ),
   "Sin credenciales privadas evidentes en variables públicas"
 );
-const samples = readdirSync("eval/samples").filter((name) =>
-  /\.(pdf|jpe?g|png)$/i.test(name)
-);
+const samples = (
+  existsSync("eval/samples") ? readdirSync("eval/samples") : []
+).filter((name) => /\.(pdf|jpe?g|png)$/i.test(name));
 let valid = 0,
   readable = 0;
 for (const name of samples) {

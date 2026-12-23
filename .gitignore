@@ -11,8 +11,7 @@ next-env.d.ts
 !.env.example
 
 # Datos reales de evaluación y reportes (información sensible del cliente)
-eval/samples/*
-!eval/samples/.gitkeep
+eval/samples/
 eval/ground_truth/*
 !eval/ground_truth/.gitkeep
 eval/reports/*
