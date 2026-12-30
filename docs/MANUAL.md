@@ -1,4 +1,4 @@
-# Manual de usuario — inv-contratista
+# Manual de usuario — Gestión de inventarios
 
 Sistema de control de inventarios para contratistas.
 **Principio fundamental:** la inteligencia artificial propone, el humano confirma. Nada se descuenta del inventario sin que tú revises y confirmes.
@@ -189,7 +189,7 @@ Cuando hayas revisado todas las líneas y estés de acuerdo:
 Algunos materiales siempre van juntos. Por ejemplo: si pones una "T de P a P" en una hoja, debería incluir también una manguera de cierto calibre.
 
 **Para crear una regla:**
-1. Ve a **Más → Reglas de materiales**.
+1. Ve a **Más → Reglas de materiales** en el celular, o a **Reglas** en el computador.
 2. Pulsa **Agregar regla**.
 3. Elige el material disparador (ej. "T de P a P").
 4. Elige el material requerido (ej. "Manguera 1/2 pulgada").
@@ -222,8 +222,8 @@ Si confirmaste una hoja por error o necesitas deshacer un consumo:
 Puedes ver consumos por instalación, por técnico, por material, y el estado de inventario.
 
 **Pasos:**
-1. Ve a **Más → Reportes**.
-2. Elige el tipo de reporte, el técnico o instalación (opcional) y el rango de fechas.
+1. Ve a **Más → Reportes** en el celular, o a **Reportes** en el computador.
+2. Elige el tipo de reporte. En el celular, pulsa **Filtros** para elegir el técnico o instalación (opcional) y el rango de fechas.
 3. Pulsa **Consultar**.
 4. Verás el resumen en pantalla (tarjetas en celular, tabla en computadora).
 5. Para exportar, pulsa **Descargar Excel**. Se descargará un archivo con los datos filtrados.

@@ -152,7 +152,7 @@ export function CatalogImport() {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/materials"
-            className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-medium text-primary-foreground"
+            className="inline-flex min-h-11 items-center rounded-lg glass-button-primary px-4 font-medium"
           >
             Ver catálogo
           </Link>
@@ -169,7 +169,7 @@ export function CatalogImport() {
     <div className="space-y-5">
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Archivo de materiales</h2>
+          <h2 className="font-semibold">Archivo de materiales</h2>
           <Button variant="outline" onClick={() => downloadTemplate("catalog")}>
             Descargar plantilla
           </Button>

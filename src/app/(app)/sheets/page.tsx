@@ -72,7 +72,7 @@ export default async function Sheets({
       actions={
         <Link
           href="/sheets/new"
-          className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-medium text-primary-foreground"
+          className="inline-flex min-h-11 items-center rounded-lg glass-button-primary px-4 font-medium"
         >
           Subir hojas
         </Link>
@@ -81,7 +81,7 @@ export default async function Sheets({
       <div className="space-y-4">
         <nav
           aria-label="Estado de las hojas"
-          className="flex flex-wrap gap-1 rounded-xl border border-border-subtle bg-surface-muted p-1"
+          className="flex flex-wrap gap-1 rounded-xl border border-border-subtle bg-well p-1"
         >
           {tabs.map((t) => (
             <Link
@@ -90,9 +90,7 @@ export default async function Sheets({
               aria-current={t === tab ? "page" : undefined}
               className={
                 "inline-flex min-h-11 flex-auto items-center justify-center rounded-lg px-2 text-sm font-medium " +
-                (t === tab
-                  ? "bg-surface text-primary shadow-sm"
-                  : "text-foreground-muted")
+                (t === tab ? "glass-active" : "text-foreground-muted")
               }
             >
               {t.label}
@@ -136,7 +134,7 @@ export default async function Sheets({
               return (
                 <Card
                   key={row.id}
-                  className="space-y-3 p-4 hover:border-primary"
+                  className="space-y-3 p-3 sm:p-4 hover:border-primary"
                 >
                   <Link
                     href={
@@ -152,11 +150,11 @@ export default async function Sheets({
                         src={preview}
                         width={72}
                         height={96}
-                        className="h-24 w-[72px] shrink-0 rounded-lg bg-surface-muted object-contain"
+                        className="h-18 w-14 sm:h-24 sm:w-18 shrink-0 rounded-lg bg-surface-muted object-contain"
                         alt={"Miniatura de " + row.original_filename}
                       />
                     ) : (
-                      <span className="grid h-24 w-[72px] shrink-0 place-items-center rounded-lg bg-surface-muted text-sm">
+                      <span className="grid h-18 w-14 sm:h-24 sm:w-18 shrink-0 place-items-center rounded-lg bg-surface-muted text-sm">
                         {row.mime_type === "application/pdf" ? "PDF" : "Imagen"}
                       </span>
                     )}
@@ -185,21 +183,18 @@ export default async function Sheets({
                           </Badge>
                         )}
                       </div>
-                      <h2 className="font-semibold text-base">
+                      <h2 className="font-sans text-base font-semibold text-foreground">
                         {row.technician_name}
                       </h2>
-                      <p>
-                        {row.installation_code
-                          ? row.installation_code +
-                            " · " +
-                            row.installation_name
-                          : "Sin instalación"}
-                      </p>
+                      {row.installation_code && (
+                        <p>
+                          {row.installation_code} · {row.installation_name}
+                        </p>
+                      )}
                       <p className="text-foreground-muted">
-                        {row.sheet_date
-                          ? row.sheet_date.split("-").reverse().join("/")
-                          : "Sin fecha"}{" "}
-                        · {row.original_filename}
+                        {row.sheet_date &&
+                          row.sheet_date.split("-").reverse().join("/") + " · "}
+                        {row.original_filename}
                       </p>
                       <p className="text-xs text-foreground-muted">
                         Subida el {localTime(row.created_at)}

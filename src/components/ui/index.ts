@@ -19,6 +19,7 @@ export { ConfirmDialog, type ConfirmDialogProps } from "./confirm-dialog";
 export { Dialog, type DialogProps } from "./dialog";
 export { EmptyState, type EmptyStateProps } from "./empty-state";
 export { ErrorState, type ErrorStateProps } from "./error-state";
+export { FilterPanel, type FilterPanelProps } from "./filter-panel";
 export { Input, type InputProps } from "./input";
 export { NumberInput, type NumberInputProps } from "./number-input";
 export {

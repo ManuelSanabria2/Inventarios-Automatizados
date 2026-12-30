@@ -193,13 +193,13 @@ export function Viewer({
   return (
     <section
       aria-label="Documento original"
-      className="flex min-h-0 shrink-0 flex-col group-data-compact/editor:hidden bg-slate-900 text-white md:h-full md:flex-1"
+      className="flex min-h-0 shrink-0 flex-col group-data-compact/editor:hidden bg-surface text-white md:h-full md:flex-1"
     >
       <div
         ref={viewport}
         className={
           (collapsed ? "hidden md:grid " : "grid ") +
-          "relative h-[24dvh] min-h-0 touch-none select-none place-items-center overflow-hidden bg-slate-950 md:h-auto md:flex-1 [container-type:size]"
+          "relative h-[24dvh] min-h-0 touch-none select-none place-items-center overflow-hidden bg-well md:h-auto md:flex-1 [container-type:size]"
         }
         onPointerDown={down}
         onPointerMove={move}
@@ -264,7 +264,7 @@ export function Viewer({
           {pdf && document && (
             <select
               aria-label="Página del PDF"
-              className="h-11 max-w-20 bg-slate-900 text-white"
+              className="h-11 max-w-20 bg-surface text-white"
               value={page}
               onChange={(e) => {
                 setLoading(true);

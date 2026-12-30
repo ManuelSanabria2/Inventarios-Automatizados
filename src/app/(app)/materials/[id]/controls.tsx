@@ -65,7 +65,7 @@ export function AliasManager({
   return (
     <Card className="space-y-4 p-5">
       <div>
-        <h2 className="text-lg font-semibold">Alias</h2>
+        <h2 className="font-semibold">Alias</h2>
         <p className="mt-1 text-sm text-foreground-muted">
           Otras formas de escribir el nombre de este material en las hojas.
         </p>
@@ -96,7 +96,12 @@ export function AliasManager({
           disabled={pending}
           onChange={() => setError("")}
         />
-        <Button type="submit" loading={pending && !selected} disabled={pending}>
+        <Button
+          type="submit"
+          className="shrink-0"
+          loading={pending && !selected}
+          disabled={pending}
+        >
           Agregar
         </Button>
       </form>

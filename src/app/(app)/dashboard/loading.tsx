@@ -5,7 +5,6 @@ export default function Loading() {
     <AppShell title="Inicio">
       <div role="status" className="space-y-4 motion-safe:animate-pulse">
         <span className="sr-only">Cargando inicio…</span>
-        <div className="h-8 w-40 rounded-lg bg-border-subtle" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[1, 2, 3, 4].map((key) => (
             <div key={key} className="h-28 rounded-xl bg-border-subtle" />

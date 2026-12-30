@@ -48,7 +48,7 @@ export default async function Inventory({
       <div className="space-y-3 sm:space-y-4">
         <nav
           aria-label="Bodegas"
-          className="grid grid-cols-2 rounded-xl border border-border-subtle bg-surface-muted p-1 sm:max-w-md"
+          className="grid grid-cols-2 rounded-xl border border-border-subtle bg-well p-1 sm:max-w-md"
         >
           {(["Bodega principal", "Por técnico"] as const).map((name, index) => {
             const active = (index === 1) === technicians;
@@ -57,9 +57,7 @@ export default async function Inventory({
                 key={name}
                 className={
                   "flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold " +
-                  (active
-                    ? "bg-surface text-primary shadow-sm"
-                    : "text-foreground-muted")
+                  (active ? "glass-active" : "text-foreground-muted")
                 }
                 href={index ? "/inventory?tab=technicians" : "/inventory"}
                 aria-current={active ? "page" : undefined}
@@ -69,7 +67,7 @@ export default async function Inventory({
             );
           })}
         </nav>
-        <InventoryActions page="inventory" />
+        <InventoryActions />
         {technicians ? (
           <TechnicianList negativeOnly={params.negative === "1"} />
         ) : (
@@ -123,7 +121,9 @@ async function TechnicianList({ negativeOnly }: { negativeOnly: boolean }) {
           <Link key={t.id} href={"/technicians/" + t.id}>
             <Card className="flex h-full flex-wrap items-center justify-between gap-3 p-4 hover:border-primary">
               <div className="min-w-0 wrap-anywhere">
-                <h2 className="font-semibold text-primary">{t.full_name}</h2>
+                <h2 className="font-sans text-base text-foreground font-semibold">
+                  {t.full_name}
+                </h2>
                 <p className="text-sm text-foreground-muted">
                   {t.item_count === 1
                     ? "1 material con saldo"
@@ -191,16 +191,13 @@ async function MainWarehouse({ params }: { params: SearchParams }) {
           defaultValue={args.p_search}
           wrapperClassName="min-w-0"
         />
-        <Button type="submit">Buscar</Button>
+        <Button type="submit" variant="outline">
+          Buscar
+        </Button>
       </Form>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-foreground-muted">
-          {total === 1 ? "1 material" : total + " materiales"}
-        </h2>
-        <Link className={link} href="/inventory/import">
-          Importar ingresos
-        </Link>
-      </div>
+      <h2 className="font-sans text-sm font-medium text-foreground-muted">
+        {total === 1 ? "1 material" : total + " materiales"}
+      </h2>
       <ResponsiveList<CatalogItem>
         items={data}
         getKey={(v) => v.id}
@@ -232,6 +229,32 @@ async function MainWarehouse({ params }: { params: SearchParams }) {
             {args.p_search ? "Limpiar búsqueda" : "Ver catálogo"}
           </Link>
         }
+        mobileRow={(m) => (
+          <Link
+            href={"/materials/" + m.id}
+            className="flex justify-between gap-3 px-4 py-2.5 hover:bg-surface-muted"
+          >
+            <span className="min-w-0 wrap-anywhere">
+              <span className="block font-medium">{m.name}</span>
+              <span className="text-sm text-foreground-muted">
+                <span className="code-label">{m.code}</span>
+                {lowStock(m.main_balance, m.min_stock) &&
+                  " · Mínimo " +
+                    formatQuantity(m.min_stock ?? 0) +
+                    " " +
+                    m.unit}
+              </span>
+            </span>
+            <span className="shrink-0 text-right">
+              <strong className="block font-semibold tabular-nums">
+                {formatQuantity(m.main_balance)} {m.unit}
+              </strong>
+              {lowStock(m.main_balance, m.min_stock) && (
+                <Badge variant="warning">Stock bajo</Badge>
+              )}
+            </span>
+          </Link>
+        )}
         columns={[
           {
             id: "material",
@@ -249,11 +272,7 @@ async function MainWarehouse({ params }: { params: SearchParams }) {
           {
             id: "code",
             header: "Código",
-            cell: (m) => (
-              <span className="font-mono text-sm text-foreground-muted">
-                {m.code}
-              </span>
-            ),
+            cell: (m) => <span className="code-label">{m.code}</span>,
           },
           {
             id: "balance",

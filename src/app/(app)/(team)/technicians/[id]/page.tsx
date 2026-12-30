@@ -95,7 +95,7 @@ export default async function TechnicianWarehouse({
             }
           />
         )}
-        <h2 className="text-lg font-semibold">Material por instalación</h2>
+        <h2 className="font-semibold">Material por instalación</h2>
         <p className="text-sm text-foreground-muted">
           Solo incluye movimientos vinculados a una obra. Los consumos
           descuentan las hojas anuladas.

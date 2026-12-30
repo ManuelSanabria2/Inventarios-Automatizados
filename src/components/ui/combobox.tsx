@@ -196,7 +196,7 @@ export function Combobox({
               }
             }}
             className={cn(
-              "flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border bg-surface px-3.5 py-2 text-left text-base transition-colors cursor-pointer",
+              "flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border bg-well px-3.5 py-2 text-left text-base transition-colors cursor-pointer",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-65",
               error ? "border-error" : "border-border"
             )}
@@ -261,7 +261,7 @@ export function Combobox({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="min-h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-base text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="min-h-11 w-full rounded-lg border border-border bg-well pl-9 pr-3 text-base text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               />
             </div>
 

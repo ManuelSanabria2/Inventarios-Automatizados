@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:a11y": "node scripts/audit-mobile.mjs",
     "test:e2e": "playwright test --workers=1",
+    "demo": "node --import tsx e2e/demo.ts",
     "test:review": "playwright test e2e/review.spec.ts --workers=1",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

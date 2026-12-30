@@ -10,10 +10,13 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 import {
+  ChartBarIcon,
   CubeIcon,
   DocumentTextIcon,
   EllipsisHorizontalIcon,
   HomeIcon,
+  ListChecksIcon,
+  SlidersIcon,
   UsersIcon,
 } from "./icons";
 
@@ -23,13 +26,24 @@ export interface NavDestination {
   icon: ReactNode;
 }
 
-const DEFAULT_DESTINATIONS: readonly NavDestination[] = [
+const MAIN_DESTINATIONS: readonly NavDestination[] = [
   { label: "Inicio", href: "/dashboard", icon: <HomeIcon /> },
   { label: "Hojas", href: "/sheets", icon: <DocumentTextIcon /> },
   { label: "Inventario", href: "/inventory", icon: <CubeIcon /> },
   { label: "Equipo", href: "/technicians", icon: <UsersIcon /> },
+];
+const MOBILE_DESTINATIONS: readonly NavDestination[] = [
+  ...MAIN_DESTINATIONS,
   { label: "Más", href: "/settings", icon: <EllipsisHorizontalIcon /> },
 ];
+const DESKTOP_DESTINATIONS: readonly NavDestination[] = [
+  ...MAIN_DESTINATIONS,
+  { label: "Reportes", href: "/reports", icon: <ChartBarIcon /> },
+  { label: "Reglas", href: "/rules", icon: <ListChecksIcon /> },
+  { label: "Ajustes", href: "/settings", icon: <SlidersIcon /> },
+];
+// En móvil, estas pantallas se abren desde «Más».
+const MORE_ROUTES = ["/settings", "/reports", "/rules"];
 
 export interface AppShellProps {
   title: string;
@@ -58,12 +72,15 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const { count } = useSheetActivity();
-  const badge =
+  const badge = (className: string) =>
     count > 0 ? (
       <span
         role="img"
         aria-label={count + " por revisar"}
-        className="absolute -right-3 -top-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground"
+        className={cn(
+          "rounded-[5px] bg-primary text-center font-semibold text-primary-foreground",
+          className
+        )}
       >
         {count}
       </span>
@@ -71,19 +88,19 @@ export function AppShell({
   const currentPath = activeHref ?? pathname;
 
   return (
-    <div className="flex min-h-dvh w-full min-w-0 bg-background text-foreground">
+    <div className="flex min-h-dvh w-full min-w-0 text-foreground">
       {/* Barra lateral en pantallas medianas y grandes */}
-      <aside className="hidden md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-64 md:flex-col md:border-r md:border-border-subtle md:bg-surface md:pt-[env(safe-area-inset-top)] md:pl-[env(safe-area-inset-left)]">
+      <aside className="hidden md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-64 md:flex-col md:border-r md:border-border-subtle glass-bar md:pt-[env(safe-area-inset-top)] md:pl-[env(safe-area-inset-left)]">
         <div className="flex h-16 items-center border-b border-border-subtle px-5">
           <Link
             href="/dashboard"
-            className="inline-flex items-center text-base font-bold tracking-tight text-foreground"
+            className="font-display text-xl font-semibold text-foreground"
           >
-            inv-contratista
+            Gestión de inventarios
           </Link>
         </div>
         <nav aria-label="Navegación principal" className="flex-1 space-y-1 p-3">
-          {DEFAULT_DESTINATIONS.map((item) => {
+          {DESKTOP_DESTINATIONS.map((item) => {
             const active = isRouteActive(currentPath, item.href);
             return (
               <Link
@@ -93,15 +110,14 @@ export function AppShell({
                 className={cn(
                   "flex min-h-11 items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors",
                   active
-                    ? "bg-primary/10 text-primary font-semibold"
+                    ? "glass-active [&_svg]:text-primary"
                     : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
                 )}
               >
-                <span className="relative shrink-0">
-                  {item.icon}
-                  {item.href === "/sheets" && badge}
-                </span>
-                <span>{item.label}</span>
+                <span className="shrink-0">{item.icon}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.href === "/sheets" &&
+                  badge("min-w-5 px-1.5 text-xs leading-5 tabular-nums")}
               </Link>
             );
           })}
@@ -110,10 +126,10 @@ export function AppShell({
 
       {/* Contenido principal */}
       <div className="flex min-w-0 flex-1 flex-col md:pl-64">
-        <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface/95 backdrop-blur pt-[env(safe-area-inset-top)]">
+        <header className="sticky top-0 z-20 border-b border-border-subtle glass-bar pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+              <h1 className="truncate text-xl font-semibold sm:text-2xl">
                 {title}
               </h1>
               {subtitle ? (
@@ -138,11 +154,14 @@ export function AppShell({
       {/* Barra inferior fija en móvil con 5 destinos */}
       <nav
         aria-label="Navegación inferior"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle glass-bar pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <ul className="grid grid-cols-5">
-          {DEFAULT_DESTINATIONS.map((item) => {
-            const active = isRouteActive(currentPath, item.href);
+          {MOBILE_DESTINATIONS.map((item) => {
+            const active =
+              item.href === "/settings"
+                ? MORE_ROUTES.some((href) => isRouteActive(currentPath, href))
+                : isRouteActive(currentPath, item.href);
             return (
               <li key={item.href}>
                 <Link
@@ -157,7 +176,10 @@ export function AppShell({
                 >
                   <span className="relative shrink-0">
                     {item.icon}
-                    {item.href === "/sheets" && badge}
+                    {item.href === "/sheets" &&
+                      badge(
+                        "absolute -right-3 -top-1.5 min-w-4 px-1 text-[10px] leading-4"
+                      )}
                   </span>
                   <span className="max-w-full truncate">{item.label}</span>
                 </Link>

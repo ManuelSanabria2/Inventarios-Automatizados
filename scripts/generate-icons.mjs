@@ -4,9 +4,8 @@ import fs from "fs";
 import path from "path";
 import zlib from "zlib";
 
-const BG = [15, 23, 42]; // slate-900
-const ACCENT = [56, 189, 248]; // sky-400
-const WHITE = [255, 255, 255];
+const TOP = [58, 63, 66];
+const BOTTOM = [26, 28, 30];
 
 function crc32(buf) {
   let crc = 0xffffffff;
@@ -28,7 +27,7 @@ function chunk(type, data) {
   return Buffer.concat([len, crcBuf, crc]);
 }
 
-function writePNG(pixels, w, h, outPath) {
+function encodePNG(pixels, w, h) {
   const rowBytes = w * 4;
   const stride = rowBytes + 1;
   const raw = Buffer.alloc(h * stride);
@@ -48,82 +47,40 @@ function writePNG(pixels, w, h, outPath) {
 
   const idat = zlib.deflateSync(raw);
 
-  const png = Buffer.concat([
+  return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
     chunk("IDAT", idat),
     chunk("IEND", Buffer.alloc(0)),
   ]);
-
-  fs.writeFileSync(outPath, png);
 }
 
 function drawIcon(pixels, w, h, maskable) {
-  const cx = w / 2;
-  const cy = h / 2;
-  const r = Math.min(w, h) * 0.45;
-
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      const dx = x - cx;
-      const dy = y - cy;
-      if (maskable || dx * dx + dy * dy <= r * r) {
-        pixels[i] = BG[0];
-        pixels[i + 1] = BG[1];
-        pixels[i + 2] = BG[2];
-        pixels[i + 3] = 255;
-      } else {
-        pixels[i] = pixels[i + 1] = pixels[i + 2] = 0;
-        pixels[i + 3] = 0;
+  const radius = maskable ? 0 : w * 0.19;
+  const rect = (x0, y0, x1, y1, r, color) => {
+    for (let y = Math.round(y0); y < Math.round(y1); y++) {
+      for (let x = Math.round(x0); x < Math.round(x1); x++) {
+        const dx = Math.max(x0 + r - x - 0.5, x + 0.5 - (x1 - r), 0);
+        const dy = Math.max(y0 + r - y - 0.5, y + 0.5 - (y1 - r), 0);
+        const alpha = r
+          ? Math.min(1, Math.max(0, r - Math.hypot(dx, dy) + 0.5))
+          : 1;
+        if (!alpha) continue;
+        const i = (y * w + x) * 4;
+        const [red, green, blue] = color(y / h);
+        const under = pixels[i + 3] / 255;
+        [red, green, blue].forEach((value, k) => {
+          pixels[i + k] = Math.round(
+            under ? value * alpha + pixels[i + k] * (1 - alpha) : value
+          );
+        });
+        pixels[i + 3] = Math.round(255 * Math.max(alpha, under));
       }
     }
-  }
-
-  // Android puede recortar el icono: el dibujo queda dentro del círculo seguro.
-  const pad = Math.round(w * (maskable ? 0.25 : 0.2));
-  const boxX = pad;
-  const boxY = pad;
-  const boxW = w - pad * 2;
-  const boxH = h - pad * 2;
-  const lineW = Math.max(2, Math.round(w * 0.025));
-
-  function rect(x0, y0, x1, y1, color) {
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
-        if (x >= 0 && x < w && y >= 0 && y < h) {
-          const i = (y * w + x) * 4;
-          pixels[i] = color[0];
-          pixels[i + 1] = color[1];
-          pixels[i + 2] = color[2];
-          pixels[i + 3] = 255;
-        }
-      }
-    }
-  }
-
-  rect(boxX, boxY, boxX + boxW, boxY + lineW, WHITE);
-  rect(boxX, boxY + boxH - lineW, boxX + boxW, boxY + boxH, WHITE);
-  rect(boxX, boxY, boxX + lineW, boxY + boxH, WHITE);
-  rect(boxX + boxW - lineW, boxY, boxX + boxW, boxY + boxH, WHITE);
-
-  // Tres renglones: un punto y una línea, repartidos dentro del recuadro.
-  const r2 = Math.round(w * 0.022);
-  const dotX = Math.round(boxX + boxW * 0.24);
-  for (const part of [0.28, 0.5, 0.72]) {
-    const rowY = Math.round(boxY + boxH * part);
-    rect(
-      Math.round(boxX + boxW * 0.38),
-      rowY - Math.floor(lineW / 2),
-      Math.round(boxX + boxW * 0.8),
-      rowY + Math.floor(lineW / 2),
-      ACCENT
-    );
-    for (let dy = -r2; dy <= r2; dy++) {
-      const half = Math.floor(Math.sqrt(r2 * r2 - dy * dy));
-      rect(dotX - half, rowY + dy, dotX + half, rowY + dy, ACCENT);
-    }
-  }
+  };
+  const steel = (t) => TOP.map((from, k) => from + (BOTTOM[k] - from) * t);
+  rect(0, 0, w, h, radius, steel);
+  // Provisional: icono liso hasta tener el logo definitivo.
 }
 
 const dir = path.join(process.cwd(), "public/icons");
@@ -136,8 +93,25 @@ const icons = [
 for (const [name, size, maskable = false] of icons) {
   const pixels = Buffer.alloc(size * size * 4, 0);
   drawIcon(pixels, size, size, maskable);
-  writePNG(pixels, size, size, path.join(dir, `${name}.png`));
+  fs.writeFileSync(
+    path.join(dir, `${name}.png`),
+    encodePNG(pixels, size, size)
+  );
   console.log("Generado: " + name);
 }
+
+// Un archivo ICO puede contener directamente un PNG.
+const pixels = Buffer.alloc(48 * 48 * 4, 0);
+drawIcon(pixels, 48, 48, false);
+const png = encodePNG(pixels, 48, 48);
+const header = Buffer.alloc(22);
+header.writeUInt16LE(1, 2);
+header.writeUInt16LE(1, 4);
+header[6] = header[7] = 48;
+header.writeUInt16LE(1, 10);
+header.writeUInt16LE(32, 12);
+header.writeUInt32LE(png.length, 14);
+header.writeUInt32LE(22, 18);
+fs.writeFileSync("src/app/favicon.ico", Buffer.concat([header, png]));
 
 console.log("Done.");

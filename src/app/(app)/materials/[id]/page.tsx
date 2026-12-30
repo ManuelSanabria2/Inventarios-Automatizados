@@ -52,9 +52,7 @@ export default async function Detail({
       <div className="grid items-start gap-5 lg:grid-cols-2 wrap-anywhere">
         <Card className="space-y-5 p-5 lg:col-span-2">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-sm text-foreground-muted">
-              {item.code}
-            </span>
+            <span className="code-label">{item.code}</span>
             <Badge
               className="shrink-0"
               variant={item.is_active ? "ok" : "neutral"}
@@ -62,7 +60,7 @@ export default async function Detail({
               {item.is_active ? "Activo" : "Inactivo"}
             </Badge>
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight">{item.name}</h2>
+          <h2 className="text-2xl font-semibold">{item.name}</h2>
           <dl className="grid gap-4 grid-cols-2 sm:grid-cols-4">
             {[
               ["Categoría", item.category || "Sin categoría"],
@@ -82,7 +80,7 @@ export default async function Detail({
           </div>
         </Card>
         <Card className="p-5">
-          <h2 className="text-lg font-semibold">Saldos por bodega</h2>
+          <h2 className="font-semibold">Saldos por bodega</h2>
           <dl className="mt-3 divide-y divide-border-subtle">
             {balances.data.map((b) => (
               <div

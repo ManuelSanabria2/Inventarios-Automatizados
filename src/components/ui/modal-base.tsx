@@ -88,7 +88,7 @@ export function ModalShell({
     >
       <div
         className={cn(
-          "flex max-h-[85dvh] w-full flex-col border border-border bg-surface text-foreground shadow-xl",
+          "flex max-h-[85dvh] w-full flex-col border border-white/15 glass-panel text-foreground",
           isSheet
             ? "rounded-t-2xl pb-[env(safe-area-inset-bottom)] md:max-w-lg md:rounded-2xl md:pb-0"
             : "max-w-md rounded-2xl",
@@ -106,10 +106,7 @@ export function ModalShell({
 
         <div className="flex items-start justify-between gap-3 border-b border-border-subtle px-4 py-3.5 sm:px-5">
           <div className="min-w-0">
-            <h2
-              id={titleId}
-              className="text-lg font-semibold leading-snug text-foreground"
-            >
+            <h2 id={titleId} className="font-semibold">
               {title}
             </h2>
             {description ? (

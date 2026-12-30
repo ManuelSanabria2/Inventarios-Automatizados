@@ -75,7 +75,6 @@ export function RulesList({
 
   return (
     <AppShell
-      activeHref="/settings"
       title="Reglas"
       subtitle="Materiales dependientes"
       actions={
@@ -138,7 +137,9 @@ export function RulesList({
               return (
                 <Card key={rule.id} className="space-y-3 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-semibold wrap-anywhere">{rule.name}</h2>
+                    <h2 className="font-sans text-base text-foreground font-semibold wrap-anywhere">
+                      {rule.name}
+                    </h2>
                     <div className="flex gap-2">
                       <Badge variant={rule.is_active ? "ok" : "neutral"}>
                         {rule.is_active ? "Activa" : "Inactiva"}

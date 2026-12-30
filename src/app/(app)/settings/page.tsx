@@ -15,7 +15,7 @@ export default async function SettingsPage() {
       <div className="mx-auto max-w-2xl space-y-6">
         <Link
           href="/reports"
-          className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-primary"
+          className="flex min-h-11 items-center justify-between md:hidden gap-3 rounded-xl border border-border-subtle glass-card p-4 hover:border-primary"
         >
           <span>
             <span className="block font-semibold text-primary">Reportes</span>
@@ -30,7 +30,7 @@ export default async function SettingsPage() {
         </Link>
         <Link
           href="/rules"
-          className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-primary"
+          className="flex min-h-11 items-center justify-between md:hidden gap-3 rounded-xl border border-border-subtle glass-card p-4 hover:border-primary"
         >
           <span>
             <span className="block font-semibold text-primary">

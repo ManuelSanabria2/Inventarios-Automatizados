@@ -5,7 +5,7 @@ Bitácora del proyecto `inv-contratista`.
 ## Estado actual
 
 - **Fase actual** · 7.3 completada en local. El recorrido desde el acceso hasta la bodega del técnico ya tiene pruebas móviles de extremo a extremo con extracción simulada. Quedan pendientes la prueba en teléfono con Supabase real y la medición de la extracción con hojas del cliente.
-- **Base visual:** Tokens de tema claro/oscuro, componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
+- **Base visual:** Tema único oscuro de vidrio sobre acero con acentos naranjas e IBM Plex Sans (clases `glass-*` y `code-label` en `src/app/globals.css`), componentes UI base en `src/components/ui`, `ResponsiveList`, `AppShell` con barra inferior de 5 destinos en móvil y barra lateral en escritorio, y catálogo interactivo `/dev/ui` solo en desarrollo.
 
 ## Decisiones
 

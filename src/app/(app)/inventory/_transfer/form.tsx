@@ -31,7 +31,7 @@ type Props = {
   initialStock: Stock[];
 };
 const link =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-medium bg-primary text-primary-foreground";
+  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-medium glass-button-primary";
 
 export function TransferForm({
   mode,

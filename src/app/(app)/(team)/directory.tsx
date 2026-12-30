@@ -38,12 +38,14 @@ function TechnicianCard({ item }: { item: Technician }) {
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg glass-active font-display text-base font-semibold"
           >
             {initials}
           </span>
           <div className="min-w-0 flex-1 wrap-anywhere">
-            <h2 className="font-semibold">{item.full_name}</h2>
+            <h2 className="font-sans text-base text-foreground font-semibold">
+              {item.full_name}
+            </h2>
             {item.phone ? (
               <a
                 href={"tel:" + item.phone.replace(/[^+\d]/g, "")}
@@ -99,14 +101,14 @@ function InstallationCard({ item }: { item: Installation }) {
     <Card className="flex flex-col">
       <div className="flex-1 space-y-2 p-4 wrap-anywhere">
         <div className="flex items-start justify-between gap-2">
-          <span className="font-mono text-sm font-semibold text-primary">
-            {item.code}
-          </span>
+          <span className="code-label">{item.code}</span>
           <Badge variant={open ? "ok" : "neutral"} className="shrink-0">
             {open ? "Abierta" : "Cerrada"}
           </Badge>
         </div>
-        <h2 className="text-lg font-semibold">{item.name}</h2>
+        <h2 className="font-sans text-base text-foreground font-semibold">
+          {item.name}
+        </h2>
         <p className="text-sm text-foreground-muted">
           {item.address || "Sin dirección"}
         </p>
@@ -143,7 +145,7 @@ export function Directory(props: DirectoryProps) {
     <AppShell title="Equipo" activeHref="/technicians">
       <div className="space-y-5">
         <nav
-          className="grid grid-cols-2 rounded-xl border border-border-subtle bg-surface-muted p-1 sm:max-w-md"
+          className="grid grid-cols-2 rounded-xl border border-border-subtle bg-well p-1 sm:max-w-md"
           aria-label="Secciones del equipo"
         >
           {tabs.map(([href, label], index) => {
@@ -156,7 +158,7 @@ export function Directory(props: DirectoryProps) {
                 className={
                   "flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold " +
                   (active
-                    ? "bg-surface text-primary shadow-sm"
+                    ? "glass-active"
                     : "text-foreground-muted hover:text-foreground")
                 }
               >

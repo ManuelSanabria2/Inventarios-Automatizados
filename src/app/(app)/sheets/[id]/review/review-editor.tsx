@@ -324,9 +324,9 @@ export function ReviewEditor({
   return (
     <main
       ref={root}
-      className="group/editor flex h-dvh min-w-0 flex-col overflow-hidden bg-background text-foreground"
+      className="group/editor flex h-dvh min-w-0 flex-col overflow-hidden text-foreground"
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 pt-[env(safe-area-inset-top)] md:px-6">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle glass-bar px-3 pt-[env(safe-area-inset-top)] md:px-6">
         <Link
           href="/sheets"
           aria-disabled={!saved}
@@ -498,7 +498,7 @@ export function ReviewEditor({
               </div>
               {!locked && (
                 <nav
-                  className="grid grid-cols-3 rounded-xl bg-surface-muted p-1"
+                  className="grid grid-cols-3 rounded-xl border border-border-subtle bg-well p-1"
                   aria-label="Filtrar líneas"
                 >
                   {tabs.map((t) => (
@@ -506,7 +506,7 @@ export function ReviewEditor({
                       key={t}
                       aria-pressed={tab === t}
                       onClick={() => setTab(t)}
-                      className="min-h-11 rounded-lg text-sm font-medium text-foreground-muted aria-pressed:bg-surface aria-pressed:text-primary aria-pressed:shadow-sm"
+                      className="min-h-11 rounded-lg text-sm font-medium text-foreground-muted aria-pressed:bg-surface-muted aria-pressed:text-foreground"
                     >
                       {t}
                     </button>
@@ -560,7 +560,7 @@ export function ReviewEditor({
             </div>
           </section>
           {!locked && (
-            <footer className="max-h-[50%] shrink-0 overflow-y-auto space-y-1.5 border-t border-border bg-surface px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:px-5">
+            <footer className="max-h-[50%] shrink-0 overflow-y-auto space-y-1.5 border-t border-border-subtle bg-surface px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:px-5">
               {problem && (
                 <div
                   role="alert"

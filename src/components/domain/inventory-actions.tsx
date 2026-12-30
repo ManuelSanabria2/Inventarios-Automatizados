@@ -1,38 +1,42 @@
 import Link from "next/link";
 
-const transfer = [
-  ["Asignar material", "/inventory/assign"],
-  ["Recibir devolución", "/inventory/return"],
+const secondary = [
+  ["Movimientos", "/inventory/movements"],
+  ["Importar ingresos", "/inventory/import"],
+  ["Ajustar", "/inventory/adjust"],
 ] as const;
 
-const actions = {
-  catalog: [
-    ["Bodega principal", "/inventory"],
-    ...transfer,
-    ["Importar ingresos", "/inventory/import"],
-  ],
-  inventory: [
-    ...transfer,
-    ["Movimientos", "/inventory/movements"],
-    ["Ajustar inventario", "/inventory/adjust"],
-  ],
-} as const;
+const button =
+  "flex min-h-11 items-center justify-center rounded-lg px-4 text-center text-sm font-medium";
 
-export function InventoryActions({ page }: { page: keyof typeof actions }) {
+export function InventoryActions() {
   return (
     <nav
       aria-label="Operaciones"
-      className="grid grid-cols-2 gap-2 lg:grid-cols-4"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1"
     >
-      {actions[page].map(([label, href]) => (
+      <div className="grid w-full grid-cols-2 gap-2 md:w-auto">
         <Link
-          key={href}
-          href={href}
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface px-2 text-center text-sm font-medium hover:bg-surface-muted"
+          href="/inventory/assign"
+          className={button + " glass-button-primary"}
         >
-          {label}
+          Asignar material
         </Link>
-      ))}
+        <Link href="/inventory/return" className={button + " glass-button"}>
+          Recibir devolución
+        </Link>
+      </div>
+      <div className="flex w-full flex-wrap justify-between md:w-auto md:gap-2">
+        {secondary.map(([label, href]) => (
+          <Link
+            key={href}
+            href={href}
+            className="justify-center rounded-lg px-2 text-sm font-medium text-primary hover:underline"
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

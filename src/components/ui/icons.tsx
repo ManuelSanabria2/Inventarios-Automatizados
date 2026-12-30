@@ -308,10 +308,7 @@ export function EllipsisHorizontalIcon({
   );
 }
 
-export function WifiOffIcon({
-  className = "h-5 w-5",
-  ...props
-}: IconProps) {
+export function WifiOffIcon({ className = "h-5 w-5", ...props }: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -328,6 +325,71 @@ export function WifiOffIcon({
       <path d="M5.05 5.05 19 19" />
       <path d="M1 1a9.91 9.91 0 0 1 4.63 10.49" />
       <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+export function ChartBarIcon({ className = "h-5 w-5", ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M4 20h16" />
+      <path d="M7 16v-5" />
+      <path d="M12 16V5" />
+      <path d="M17 16V9" />
+    </svg>
+  );
+}
+
+export function ListChecksIcon({ className = "h-5 w-5", ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="m3.5 7 1.5 1.5L8 5.5" />
+      <path d="m3.5 16 1.5 1.5 3-3" />
+      <path d="M12 7h8.5" />
+      <path d="M12 16h8.5" />
+    </svg>
+  );
+}
+
+export function SlidersIcon({ className = "h-5 w-5", ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M4 7h9" />
+      <path d="M17 7h3" />
+      <circle cx="15" cy="7" r="2" />
+      <path d="M4 17h3" />
+      <path d="M11 17h9" />
+      <circle cx="9" cy="17" r="2" />
     </svg>
   );
 }

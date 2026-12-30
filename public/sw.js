@@ -3,7 +3,7 @@
 // Solo guarda la página de "Sin conexión". No guarda pantallas ni datos:
 // un saldo antiguo en caché podría tomarse por el actual.
 const PREFIX = "inv-contratista-";
-const CACHE_NAME = PREFIX + "v2";
+const CACHE_NAME = PREFIX + "v4";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

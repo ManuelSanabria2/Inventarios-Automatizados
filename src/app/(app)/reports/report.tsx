@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Combobox,
+  FilterPanel,
   Input,
   ResponsiveList,
   Select,
@@ -166,95 +167,101 @@ export function Report({ filters, choices, data }: Props) {
           }))}
           onChange={(e) => go("/reports?kind=" + e.target.value)}
         />
-        <form
-          className={
-            kind === "inventory"
-              ? "grid gap-3 sm:grid-cols-2"
-              : kind === "sheets"
-                ? "grid grid-cols-2 gap-3"
-                : "grid grid-cols-2 gap-3 lg:grid-cols-3"
+        <FilterPanel
+          count={
+            [filters.filter, filters.from, filters.to].filter(Boolean).length
           }
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!invalid) {
-              setCurrent(1);
-              go("/reports?" + new URLSearchParams(values));
-            }
-          }}
         >
-          {kind !== "sheets" && (
-            <div
-              className={
-                "min-w-0 " +
-                (kind === "inventory" ? "" : "col-span-2 lg:col-span-1")
+          <form
+            className={
+              kind === "inventory"
+                ? "grid gap-3 sm:grid-cols-2"
+                : kind === "sheets"
+                  ? "grid grid-cols-2 gap-3"
+                  : "grid grid-cols-2 gap-3 lg:grid-cols-3"
+            }
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!invalid) {
+                setCurrent(1);
+                go("/reports?" + new URLSearchParams(values));
               }
-            >
-              <Combobox
-                label={filterLabels[kind]}
-                placeholder={placeholders[kind]}
-                options={choices}
-                value={filter}
-                onChange={(filter) => setValues({ ...values, filter })}
+            }}
+          >
+            {kind !== "sheets" && (
+              <div
+                className={
+                  "min-w-0 " +
+                  (kind === "inventory" ? "" : "col-span-2 lg:col-span-1")
+                }
+              >
+                <Combobox
+                  label={filterLabels[kind]}
+                  placeholder={placeholders[kind]}
+                  options={choices}
+                  value={filter}
+                  onChange={(filter) => setValues({ ...values, filter })}
+                />
+              </div>
+            )}
+            {kind !== "inventory" && (
+              <Input
+                label="Desde"
+                className="min-w-0 max-sm:px-2! max-sm:text-sm!"
+                wrapperClassName="min-w-0"
+                type="date"
+                value={from}
+                onChange={(e) => setValues({ ...values, from: e.target.value })}
               />
-            </div>
-          )}
-          {kind !== "inventory" && (
+            )}
             <Input
-              label="Desde"
+              label={kind === "inventory" ? "Fecha de corte" : "Hasta"}
               className="min-w-0 max-sm:px-2! max-sm:text-sm!"
               wrapperClassName="min-w-0"
               type="date"
-              value={from}
-              onChange={(e) => setValues({ ...values, from: e.target.value })}
+              value={to}
+              onChange={(e) => setValues({ ...values, to: e.target.value })}
+              error={
+                invalid
+                  ? "La fecha final debe ser igual o posterior a la inicial."
+                  : undefined
+              }
             />
-          )}
-          <Input
-            label={kind === "inventory" ? "Fecha de corte" : "Hasta"}
-            className="min-w-0 max-sm:px-2! max-sm:text-sm!"
-            wrapperClassName="min-w-0"
-            type="date"
-            value={to}
-            onChange={(e) => setValues({ ...values, to: e.target.value })}
-            error={
-              invalid
-                ? "La fecha final debe ser igual o posterior a la inicial."
-                : undefined
-            }
-          />
-          <div className="col-span-full flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-lg text-sm text-foreground-muted">
-              {kind === "inventory"
-                ? "Deja la fecha vacía para ver el saldo actual o elige un día para ver el saldo al cierre."
-                : kind === "sheets"
-                  ? "Se usa la fecha de la hoja. Si falta, se usa la fecha de subida."
-                  : "Consumos por fecha de registro, sin hojas anuladas."}
-              {kind === "technician" && " El saldo siempre es el actual."}
-            </p>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={clear}
-                disabled={pending}
-              >
-                Limpiar
-              </Button>
-              <Button
-                type="submit"
-                disabled={invalid}
-                loading={pending}
-                loadingText="Consultando…"
-              >
-                Aplicar filtros
-              </Button>
+            <div className="col-span-full flex flex-wrap items-center justify-between gap-3">
+              <p className="max-w-lg text-sm text-foreground-muted">
+                {kind === "inventory"
+                  ? "Deja la fecha vacía para ver el saldo actual o elige un día para ver el saldo al cierre."
+                  : kind === "sheets"
+                    ? "Se usa la fecha de la hoja. Si falta, se usa la fecha de subida."
+                    : "Consumos por fecha de registro, sin hojas anuladas."}
+                {kind === "technician" && " El saldo siempre es el actual."}
+              </p>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={clear}
+                  disabled={pending}
+                >
+                  Limpiar
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={invalid}
+                  loading={pending}
+                  loadingText="Consultando…"
+                >
+                  Aplicar filtros
+                </Button>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </FilterPanel>
       </Card>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2
-            className="scroll-mt-20 text-lg font-semibold tracking-tight"
+            className="scroll-mt-20 font-semibold tracking-tight"
             ref={heading}
             tabIndex={-1}
           >

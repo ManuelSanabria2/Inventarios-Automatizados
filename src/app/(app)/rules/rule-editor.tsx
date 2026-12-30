@@ -129,7 +129,6 @@ export function RuleEditor({ materials, existing, onClose }: Props) {
   return (
     <AppShell
       title={existing ? "Editar regla" : "Nueva regla"}
-      activeHref="/settings"
       actions={
         <Button variant="ghost" disabled={pending} onClick={onClose}>
           Cancelar

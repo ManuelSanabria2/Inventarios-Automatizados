@@ -94,7 +94,7 @@ export function AdjustForm({
     <div className="space-y-4">
       {summary && parsed.success ? (
         <Card className="space-y-4 p-5 wrap-anywhere">
-          <h2 role="status" className="text-lg font-semibold">
+          <h2 role="status" className="font-semibold">
             {done ? "Ajuste registrado" : "Revisa el ajuste"}
           </h2>
           <div>

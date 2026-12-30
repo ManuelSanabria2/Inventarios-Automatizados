@@ -15,20 +15,16 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary:
-    "bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-primary/50",
-  secondary:
-    "bg-surface-muted text-foreground hover:bg-border-subtle focus-visible:ring-border",
-  outline:
-    "border border-border bg-surface text-foreground hover:bg-surface-muted focus-visible:ring-primary/40",
-  ghost:
-    "bg-transparent text-foreground hover:bg-surface-muted focus-visible:ring-border",
-  danger: "bg-error text-surface hover:opacity-90 focus-visible:ring-error/50",
+  primary: "glass-button-primary",
+  secondary: "glass-button",
+  outline: "glass-button",
+  ghost: "bg-transparent text-foreground hover:bg-surface-muted",
+  danger: "glass-button border-error/50! text-error-fg!",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
   sm: "min-h-11 px-3.5 text-sm",
-  md: "min-h-11 px-4 text-base",
+  md: "min-h-11 px-4 text-[0.9375rem]",
   lg: "min-h-12 px-5 text-base",
 };
 
@@ -51,8 +47,8 @@ export function Button({
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:pointer-events-none disabled:opacity-55 cursor-pointer select-none",
         variantClasses[variant],
         sizeClasses[size],

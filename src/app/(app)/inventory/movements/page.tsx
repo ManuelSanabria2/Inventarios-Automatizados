@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { readPage } from "@/lib/read-pages";
 import { Pagination } from "@/components/domain/pagination";
-import { AppShell, Card, EmptyState } from "@/components/ui";
+import { AppShell, Card, EmptyState, FilterPanel } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getTechnicians, getInstallations } from "@/lib/team";
@@ -22,52 +22,48 @@ import { HistoryForm } from "./filters";
 
 const link =
   "inline-flex items-center min-h-11 text-primary font-medium text-sm";
-function MovementCard({ row }: { row: Tables<"movement_history"> }) {
+function MovementRow({ row }: { row: Tables<"movement_history"> }) {
   return (
-    <Card className="p-4 space-y-3 wrap-anywhere">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">
-          {movementNames[row.movement_type as keyof typeof movementNames]}
+    <li className="space-y-1 px-4 py-3 text-sm wrap-anywhere">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-sans text-base font-medium text-foreground">
+          {row.material_name}{" "}
+          <span className="code-label">{row.material_code}</span>
         </h2>
-        <strong className="text-lg tabular-nums">
+        <strong className="shrink-0 text-base font-semibold tabular-nums">
           {signed(row.quantity)} {row.unit}
         </strong>
       </div>
-      <p className="font-medium text-sm">
-        {row.material_code} · {row.material_name}
+      <p>
+        {[
+          movementNames[row.movement_type as keyof typeof movementNames],
+          row.warehouse_name,
+          row.technician_name !== row.warehouse_name && row.technician_name,
+          row.installation_code &&
+            row.installation_code + " · " + row.installation_name,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 border-y border-border-subtle py-3 text-sm [&_dt]:text-foreground-muted">
-        <dt>Bodega</dt>
-        <dd>{row.warehouse_name}</dd>
-        {row.technician_name && (
-          <>
-            <dt>Técnico</dt>
-            <dd>{row.technician_name}</dd>
-          </>
-        )}
-        {row.installation_code && (
-          <>
-            <dt>Instalación</dt>
-            <dd>
-              {row.installation_code} · {row.installation_name}
-            </dd>
-          </>
-        )}
-        <dt>Referencia</dt>
-        <dd>{row.reference || "Sin referencia"}</dd>
-        <dt>Motivo</dt>
-        <dd>{row.reason || "Sin motivo registrado"}</dd>
-      </dl>
-      <div className="flex flex-wrap justify-between gap-1 text-sm text-foreground-muted">
-        <span>{row.author_name || row.created_by}</span>
-        <time dateTime={row.created_at}>{localTime(row.created_at)}</time>
-      </div>
-      {row.sheet_id && (
-        <Link className={link} href={"/sheets/" + row.sheet_id}>
-          Ver hoja →
-        </Link>
+      {row.reference && (
+        <p className="text-foreground-muted">Referencia: {row.reference}</p>
       )}
-    </Card>
+      {row.reason && (
+        <p className="text-foreground-muted">Motivo: {row.reason}</p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 text-foreground-muted">
+        <span>
+          <time dateTime={row.created_at}>{localTime(row.created_at)}</time>
+          {" · "}
+          {row.author_name || row.created_by}
+        </span>
+        {row.sheet_id && (
+          <Link className={link} href={"/sheets/" + row.sheet_id}>
+            Ver hoja →
+          </Link>
+        )}
+      </div>
+    </li>
   );
 }
 export default async function Movements({
@@ -131,12 +127,13 @@ export default async function Movements({
       }
     >
       <div className="space-y-4">
-        <Card className="p-4">
-          <HistoryForm
+        <Card className="px-4 py-2 md:py-4">
+          <FilterPanel
             key={JSON.stringify(filters)}
-            filters={filters}
-            choices={choices}
-          />
+            count={Object.values(filters).filter(Boolean).length}
+          >
+            <HistoryForm filters={filters} choices={choices} />
+          </FilterPanel>
         </Card>
         <p className="text-sm text-foreground-muted">
           {total === 1 ? "1 movimiento" : total + " movimientos"}
@@ -152,11 +149,13 @@ export default async function Movements({
             }
           />
         ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {data.map((row) => (
-              <MovementCard key={row.id} row={row} />
-            ))}
-          </div>
+          <Card>
+            <ul className="divide-y divide-border-subtle">
+              {data.map((row) => (
+                <MovementRow key={row.id} row={row} />
+              ))}
+            </ul>
+          </Card>
         )}
         <Pagination page={page} total={total} href={href} />
       </div>

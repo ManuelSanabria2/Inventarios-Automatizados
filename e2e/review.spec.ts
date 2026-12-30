@@ -899,7 +899,7 @@ test("recorrido completo con extracción fija y saldo verificado", async ({
   await page.getByLabel("Correo electrónico").fill(user.email);
   await page.locator('input[name="password"]').fill("Prueba-local-73");
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
-  await expect(page.getByText("Hola, Ana")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
   await visit(page, "/materials/import");
   await page.locator("input[type=file]:enabled").setInputFiles(
     workbook("catalogo.xlsx", [
@@ -1143,7 +1143,7 @@ test("panel móvil con 5000 movimientos", async ({ page, baseURL }) => {
     await pending.getByRole("link", { name: /stock bajo/ }).click();
     await expect(page.getByText("3 materiales", { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Cinta de teflón", exact: true })
+      page.getByRole("link", { name: /^Cinta de teflón/ })
     ).toBeVisible();
     await page.goto("/inventory?tab=technicians&negative=1");
     await expectOnce(page.getByText("Carolina Pérez", { exact: true }));
@@ -1209,6 +1209,11 @@ test("cinco reportes con paginación y exportación completa a 360 px", async ({
       }
     }
     await selector.selectOption("technician");
+    await expect(
+      page.getByRole("heading", { name: "Consumo por técnico", exact: true })
+    ).toBeVisible();
+    const filtersButton = main.getByRole("button", { name: /^Filtros/ });
+    await filtersButton.click();
     await main.getByText("Todos los técnicos", { exact: true }).click();
     await page.getByRole("option", { name: /Pedro Ruiz/ }).click();
     await expect(exportButton).toBeDisabled();
@@ -1218,6 +1223,7 @@ test("cinco reportes con paginación y exportación completa a 360 px", async ({
     ).toBeVisible();
     await page.getByRole("button", { name: "Quitar filtros" }).click();
     await expect(exportButton).toBeEnabled();
+    await filtersButton.click();
     await main.getByLabel("Desde").fill("2025-02-02");
     await main.getByLabel("Hasta").fill("2025-02-01");
     await expect(

@@ -11,7 +11,7 @@ export function StockPreview({ file }: { file: StockFile }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Totales por material</h2>
+        <h2 className="font-semibold">Totales por material</h2>
         {file.errors.length > 0 && (
           <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
             <input

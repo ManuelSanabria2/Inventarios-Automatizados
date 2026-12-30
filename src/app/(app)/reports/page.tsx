@@ -37,7 +37,7 @@ async function choicesFor(kind: ReportKind): Promise<ComboboxOption[]> {
 
 function InvalidFilters() {
   return (
-    <AppShell title="Reportes" activeHref="/settings">
+    <AppShell title="Reportes">
       <EmptyState
         title="Revisa los filtros"
         description="Verifica la selección y el orden de las fechas."
@@ -83,7 +83,7 @@ export default async function Reports({
       row.status = statusLabel(String(row.status), null);
   }
   return (
-    <AppShell title="Reportes" subtitle="Hora de Bogotá" activeHref="/settings">
+    <AppShell title="Reportes" subtitle="Hora de Bogotá">
       <Report
         key={JSON.stringify(filters)}
         filters={filters}

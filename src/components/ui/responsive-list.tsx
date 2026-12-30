@@ -27,6 +27,8 @@ export interface ResponsiveListProps<T> {
   emptyDescription?: string;
   emptyAction?: ReactNode;
   className?: string;
+  /** Fila compacta para móvil. Sin ella se muestra una tarjeta por elemento. */
+  mobileRow?: (item: T) => ReactNode;
 }
 
 export function ResponsiveList<T>({
@@ -42,6 +44,7 @@ export function ResponsiveList<T>({
   emptyDescription = "Cuando agregues elementos aparecerán aquí.",
   emptyAction,
   className,
+  mobileRow,
 }: ResponsiveListProps<T>) {
   if (loading) {
     return (
@@ -83,9 +86,18 @@ export function ResponsiveList<T>({
 
   return (
     <div className={cn("w-full", className)}>
+      {mobileRow && (
+        <Card className="overflow-hidden md:hidden">
+          <ul className="divide-y divide-border-subtle">
+            {items.map((item, index) => (
+              <li key={getKey(item, index)}>{mobileRow(item)}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {/* Vista móvil: tarjetas apiladas */}
-      <div className="space-y-3 md:hidden">
-        {items.map((item, index) => {
+      <div className={cn("space-y-3 md:hidden", mobileRow && "hidden")}>
+        {(mobileRow ? [] : items).map((item, index) => {
           const key = getKey(item, index);
           const cardBody = (
             <div className="space-y-2 px-4 py-3">

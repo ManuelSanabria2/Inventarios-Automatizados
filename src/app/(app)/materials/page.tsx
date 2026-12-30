@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { InventoryActions } from "@/components/domain/inventory-actions";
 import { readPage } from "@/lib/read-pages";
 import { Pagination } from "@/components/domain/pagination";
 import Form from "next/form";
@@ -7,6 +6,7 @@ import {
   AppShell,
   Button,
   Card,
+  FilterPanel,
   Input,
   ResponsiveList,
   Select,
@@ -61,53 +61,62 @@ export default async function MaterialsPage({
       }
     >
       <div className="space-y-3 sm:space-y-4">
-        <InventoryActions page="catalog" />
+        <Link className={link + " text-sm"} href="/inventory">
+          ← Bodega principal
+        </Link>
         <Card className="p-4">
           <Form
             action="/materials"
             key={JSON.stringify(filters)}
-            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto] xl:items-end"
+            className="space-y-2 md:space-y-3"
           >
-            <Input
-              name="q"
-              type="search"
-              label="Buscar material"
-              placeholder="Código o nombre"
-              defaultValue={filters.q}
-            />
-            <Select
-              name="category"
-              label="Categoría"
-              defaultValue={filters.category}
-              options={[
-                { value: "", label: "Todas" },
-                ...categories.map((value) => ({ value, label: value })),
-              ]}
-            />
-            <Select
-              name="status"
-              label="Estado"
-              defaultValue={status}
-              options={[
-                { value: "", label: "Todos" },
-                { value: "active", label: "Activos" },
-                { value: "inactive", label: "Inactivos" },
-              ]}
-            />
-            <div className="flex gap-3 items-end">
-              <Button type="submit" className="flex-1" variant="secondary">
+            <div className="flex items-end gap-3">
+              <Input
+                name="q"
+                type="search"
+                label="Buscar material"
+                placeholder="Código o nombre"
+                defaultValue={filters.q}
+                wrapperClassName="min-w-0"
+              />
+              <Button type="submit" variant="outline">
                 Buscar
               </Button>
-              {filtered && (
-                <Link className={link + " text-sm"} href="/materials">
-                  Limpiar
-                </Link>
-              )}
             </div>
+            <FilterPanel
+              count={[filters.category, status].filter(Boolean).length}
+            >
+              <div className="grid gap-3 md:grid-cols-2">
+                <Select
+                  name="category"
+                  label="Categoría"
+                  defaultValue={filters.category}
+                  options={[
+                    { value: "", label: "Todas" },
+                    ...categories.map((value) => ({ value, label: value })),
+                  ]}
+                />
+                <Select
+                  name="status"
+                  label="Estado"
+                  defaultValue={status}
+                  options={[
+                    { value: "", label: "Todos" },
+                    { value: "active", label: "Activos" },
+                    { value: "inactive", label: "Inactivos" },
+                  ]}
+                />
+              </div>
+            </FilterPanel>
+            {filtered && (
+              <Link className={link + " text-sm"} href="/materials">
+                Limpiar búsqueda y filtros
+              </Link>
+            )}
           </Form>
         </Card>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-foreground-muted">
+          <h2 className="font-sans text-sm font-semibold text-foreground-muted">
             {total === 1 ? "1 material" : total + " materiales"}
           </h2>
           <MaterialEditor categories={categories} />
@@ -130,6 +139,26 @@ export default async function MaterialsPage({
               </Link>
             ) : undefined
           }
+          mobileRow={(m) => (
+            <Link
+              href={"/materials/" + m.id}
+              className="flex justify-between gap-3 px-4 py-2.5 hover:bg-surface-muted"
+            >
+              <span className="min-w-0 wrap-anywhere">
+                <span className="block font-medium">{m.name}</span>
+                <span className="text-sm text-foreground-muted">
+                  <span className="code-label">{m.code}</span>
+                  {m.category && " · " + m.category}
+                </span>
+              </span>
+              <span className="shrink-0 text-right">
+                <strong className="block font-semibold tabular-nums">
+                  {formatQuantity(m.main_balance)} {m.unit}
+                </strong>
+                {!m.is_active && <Badge>Inactivo</Badge>}
+              </span>
+            </Link>
+          )}
           columns={[
             {
               id: "name",
@@ -147,9 +176,7 @@ export default async function MaterialsPage({
             {
               id: "code",
               header: "Código",
-              cell: (item) => (
-                <span className="font-mono text-sm">{item.code}</span>
-              ),
+              cell: (item) => <span className="code-label">{item.code}</span>,
             },
             {
               id: "category",

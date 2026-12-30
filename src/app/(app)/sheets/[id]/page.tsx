@@ -160,7 +160,7 @@ async function SheetDetails({ params, searchParams }: Props) {
                 ? "Esta hoja ya estaba confirmada"
                 : "Consumo confirmado"}
             </Badge>
-            <h2 className="text-lg font-semibold">
+            <h2 className="font-semibold">
               {first?.technician_name} · {sheet.original_filename}
             </h2>
             <p className="text-sm text-foreground-muted">
@@ -180,9 +180,7 @@ async function SheetDetails({ params, searchParams }: Props) {
                 className="grid grid-cols-[1fr_5rem_5rem] items-center gap-2 px-4 py-3 text-right"
               >
                 <span className="text-left">
-                  <span className="block font-mono text-xs text-foreground-muted">
-                    {m.code}
-                  </span>
+                  <span className="code-label">{m.code}</span>
                   {m.name}
                 </span>
                 <span>
@@ -200,7 +198,7 @@ async function SheetDetails({ params, searchParams }: Props) {
             {next?.data ? (
               <Link
                 href={"/sheets/" + next.data.id + "/review"}
-                className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-3 font-medium text-primary-foreground"
+                className="flex min-h-11 items-center justify-center rounded-lg glass-button-primary px-3 font-medium"
               >
                 Siguiente hoja por revisar
               </Link>
@@ -223,7 +221,9 @@ async function SheetDetails({ params, searchParams }: Props) {
       {voided && (
         <Card className="space-y-2 p-4">
           <Badge>Anulada</Badge>
-          <h2 className="font-semibold">{sheet.original_filename}</h2>
+          <h2 className="font-sans text-base text-foreground font-semibold">
+            {sheet.original_filename}
+          </h2>
           <p>Motivo de anulación · {sheet.void_reason}</p>
           <p className="text-sm">
             El consumo se devolvió a la bodega del técnico. Para corregir la
@@ -246,7 +246,9 @@ async function SheetDetails({ params, searchParams }: Props) {
           <h2 className="font-semibold">Documento y líneas</h2>
         ) : (
           <>
-            <h2 className="font-semibold">{sheet.original_filename}</h2>
+            <h2 className="font-sans text-base text-foreground font-semibold">
+              {sheet.original_filename}
+            </h2>
             <p>{statusLabel(sheet.status, sheet.processing_requested_at)}</p>
           </>
         )}
@@ -279,7 +281,7 @@ async function SheetDetails({ params, searchParams }: Props) {
         ) && (
           <Link
             href={"/sheets/" + id + "/review"}
-            className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-medium text-primary-foreground"
+            className="flex min-h-11 items-center justify-center rounded-lg glass-button-primary px-4 font-medium"
           >
             {sheet.status === "ready_for_review"
               ? "Revisar hoja"

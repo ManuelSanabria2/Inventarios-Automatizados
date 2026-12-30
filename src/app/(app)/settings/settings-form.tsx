@@ -94,7 +94,7 @@ export function SettingsForm({ initial }: { initial: SettingsFormData }) {
     >
       <fieldset disabled={pending} className="space-y-5 min-w-0">
         <Card className="space-y-4 p-5">
-          <h2 className="text-lg font-semibold">Empresa y perfil</h2>
+          <h2 className="font-semibold">Empresa y perfil</h2>
           <Input
             label="Nombre de la empresa"
             hint="Es el nombre que aparece en el panel de inicio."
@@ -112,7 +112,7 @@ export function SettingsForm({ initial }: { initial: SettingsFormData }) {
         </Card>
         <Card className="space-y-5 p-5">
           <div>
-            <h2 className="text-lg font-semibold">Lectura de hojas</h2>
+            <h2 className="font-semibold">Lectura de hojas</h2>
             <p className="text-sm text-foreground-muted">
               Usa puntajes de 0 a 1. Por ejemplo, 0,85 equivale al 85 %.
             </p>
@@ -120,7 +120,7 @@ export function SettingsForm({ initial }: { initial: SettingsFormData }) {
           {fields.map(([key, label, hint], index) => (
             <div key={key}>
               {index === 3 && (
-                <h2 className="mb-4 border-t border-border-subtle pt-5 text-lg font-semibold">
+                <h2 className="mb-4 border-t border-border-subtle pt-5 font-semibold">
                   Cantidades fuera de lo normal
                 </h2>
               )}
